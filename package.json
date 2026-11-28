@@ -13,6 +13,7 @@
     "lint": "eslint 'src/**/*.ts'",
     "typeorm": "ts-node --transpile-only ./node_modules/typeorm/cli.js",
     "migration:generate": "npm run typeorm -- -d src/config/initializeDatabase.ts migration:generate src/migrations/Migration",
+    "migration:status": "npm run typeorm -- -d src/config/initializeDatabase.ts migration:show",
     "migration:run": "npm run typeorm -- -d src/config/initializeDatabase.ts migration:run",
     "migration:revert": "npm run typeorm -- -d src/config/initializeDatabase.ts migration:revert"
   },
@@ -77,5 +78,9 @@
     "setupFilesAfterEnv": [
       "<rootDir>/tests/setup.ts"
     ]
+  },
+  "allowScripts": {
+    "@scarf/scarf@1.4.0": true,
+    "@parcel/watcher@2.6.0": true
   }
 }
