@@ -20,17 +20,18 @@ import { metricsController } from './config/inject';
 
 const app = express();
 
-// Request logging
 app.use(morgan('combined'));
 
 app.use(express.json());
 
 app.use(cors());
 
-// Swagger documentation
+app.use('/health', (_req, res) => {
+  res.sendStatus(200);
+});
+
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(specs));
 
-// Routes
 app.use('/api', recipeIngredientRouter());
 app.use('/api', orderRouter());
 app.use('/api', clientRouter());
@@ -44,7 +45,6 @@ app.use('/api', unitRouter());
 app.use('/api', stockMovementRouter());
 app.use('/api', metricsRouter(metricsController));
 
-// Global error handler (should be after routes)
 app.use(errorHandler);
 
 export default app;
