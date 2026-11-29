@@ -1,4 +1,4 @@
-import express from 'express';
+import express, { Request, Response } from 'express';
 import morgan from 'morgan';
 import cors from 'cors';
 
@@ -26,7 +26,7 @@ app.use(express.json());
 
 app.use(cors());
 
-app.use('/health', (_req, res) => {
+app.use('/health', (_req: Request, res: Response) => {
   res.sendStatus(200);
 });
 

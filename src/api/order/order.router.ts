@@ -422,36 +422,9 @@ export const orderRouter = (controller = orderController): Router => {
    *                           id:
    *                             type: string
    *                             example: "1"
-   *                             name:
-   *                               type: string
-   *                               example: "Pizza Margherita"
-   *                             productType:
-   *                               type: object
-   *                               properties:
-   *                                 id:
-   *                                   type: number
-   *                                   example: 1
-   *                                 name:
-   *                                   type: string
-   *                                   example: "standard"
-   *                             productType:
-   *                               type: object
-   *                               properties:
-   *                                 id:
-   *                                   type: number
-   *                                   example: 1
-   *                                 name:
-   *                                   type: string
-   *                                   example: "standard"
-   *                             productType:
-   *                               type: object
-   *                               properties:
-   *                                 id:
-   *                                   type: number
-   *                                   example: 1
-   *                                 name:
-   *                                   type: string
-   *                                   example: "standard"
+   *                           name:
+   *                             type: string
+   *                             example: "Pizza Margherita"
    *                           productType:
    *                             type: object
    *                             properties:

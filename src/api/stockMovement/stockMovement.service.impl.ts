@@ -34,7 +34,7 @@ export class StockMovementService implements IStockMovementService {
         const quantityDifference = Math.abs(
           recipe.quantity * line.quantity - recipe.quantity * previousQuantity,
         );
-        if (quantityDifference === 0) continue; // No change
+        if (quantityDifference === 0) continue;
 
         quantity = quantityDifference;
         stockMovementTypeId =
@@ -43,7 +43,7 @@ export class StockMovementService implements IStockMovementService {
             : 1;
       } else {
         quantity = recipe.quantity * line.quantity;
-        stockMovementTypeId = 2; // Out
+        stockMovementTypeId = 2;
       }
 
       await this.createStockMovement(
@@ -61,7 +61,6 @@ export class StockMovementService implements IStockMovementService {
     requestDTO: StockMovementRequestDTO,
   ): Promise<StockMovementResponseDTO | void> {
     try {
-      // Load ingredient
       const ingredient = await this._ingredientService.getIngredientById(
         requestDTO.ingredientId,
       );
@@ -75,12 +74,9 @@ export class StockMovementService implements IStockMovementService {
       if (!unit) {
         throw new HttpError(400, `Unit with id ${requestDTO.unitId} not found`);
       }
-      // Adjust stock based on movement type
       if (requestDTO.stockMovementTypeId === 1) {
-        // 'In'
         ingredient.stock += requestDTO.quantity;
       } else if (requestDTO.stockMovementTypeId === 2) {
-        // 'Out'
         ingredient.stock -= requestDTO.quantity;
       } else {
         throw new HttpError(
@@ -92,14 +88,12 @@ export class StockMovementService implements IStockMovementService {
       const ingredientRequestDTO =
         this._ingredientMapper.toRequestDTO(ingredient);
 
-      // Save updated ingredient
       await this._ingredientService.updateIngredient(
         requestDTO.ingredientId,
         ingredientRequestDTO,
       );
       console.log('Updated ingredient stock:', ingredient.stock);
 
-      // Create and save stock movement
       const stockMovement =
         this._stockMovementMapper.requestDTOToEntity(requestDTO);
       stockMovement.ingredientId = ingredient.id;
