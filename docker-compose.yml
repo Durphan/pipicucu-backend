@@ -12,14 +12,14 @@ services:
     ports:
       - 8080:5432
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
       timeout: 30s
       retries: 5
   api-pipicucu:
     build:
       context: .
+      dockerfile: dockerfile
     container_name: api-pipicucu
-    image: node:24-alpine3.22
     depends_on:
       db-pipicucu:
         condition: service_healthy
