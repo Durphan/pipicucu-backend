@@ -2,7 +2,7 @@ import express, { Request, Response } from 'express';
 import morgan from 'morgan';
 import cors from 'cors';
 
-import { errorHandler } from './middlewares/errorHandler';
+import { errorHandler, notFoundHandler } from './middlewares/errorHandler';
 import { clientRouter } from './api/client/client.router';
 import { productRouter } from './api/product/product.router';
 import { ingredientRouter } from './api/ingredient/ingredient.router';
@@ -44,6 +44,8 @@ app.use('/api', providerRouter());
 app.use('/api', unitRouter());
 app.use('/api', stockMovementRouter());
 app.use('/api', metricsRouter(metricsController));
+
+app.use(notFoundHandler);
 
 app.use(errorHandler);
 
