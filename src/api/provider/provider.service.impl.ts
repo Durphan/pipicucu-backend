@@ -4,6 +4,7 @@ import { ProviderSearchResponseDTO } from '../models/DTO/response/providerSearch
 import { ProviderMapper } from '../models/mappers/providerMapper';
 import { IProviderRepository } from './provider.repository';
 import { IProviderService } from './provider.service';
+import { NotFoundError, ValidationError } from '../../errors/appError';
 import logger from '../../config/logger';
 
 export class ProviderService implements IProviderService {
@@ -28,6 +29,9 @@ export class ProviderService implements IProviderService {
   async getProviderById(id: number): Promise<ProviderResponseDTO | void> {
     try {
       const provider = await this._repository.findById(id);
+      if (!provider) {
+        throw new NotFoundError(`Provider with id ${id} not found`);
+      }
       return provider;
     } catch (error: any) {
       logger.error('Error fetching provider by ID', { id, error: error.message, stack: error.stack });
@@ -57,6 +61,9 @@ export class ProviderService implements IProviderService {
       const updatedProvider =
         this._providerMapper.requestDTOToEntity(requestDTO);
       const provider = await this._repository.update(id, updatedProvider);
+      if (!provider) {
+        throw new NotFoundError(`Provider with id ${id} not found`);
+      }
       return provider;
     } catch (error: any) {
       logger.error('Error updating provider', { id, error: error.message, stack: error.stack });
@@ -67,6 +74,14 @@ export class ProviderService implements IProviderService {
   async deleteProvider(id: number): Promise<ProviderResponseDTO | void> {
     try {
       const provider = await this._repository.findById(id);
+      if (!provider) {
+        throw new NotFoundError(`Provider with id ${id} not found`);
+      }
+      if (await this._repository.hasPurchases(id)) {
+        throw new ValidationError(
+          'Cannot delete provider with existing purchases',
+        );
+      }
       await this._repository.delete(id);
       return provider;
     } catch (error: any) {

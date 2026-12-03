@@ -33,19 +33,13 @@ export class StockMovementMapper
   public requestDTOToEntity(
     requestDTO: StockMovementRequestDTO,
   ): StockMovement {
-    try {
-      const stockMovement = new StockMovement();
-      stockMovement.ingredientId = requestDTO.ingredientId;
-      stockMovement.quantity = requestDTO.quantity;
-      stockMovement.unitId = requestDTO.unitId;
-      stockMovement.stockMovementTypeId = requestDTO.stockMovementTypeId;
-      stockMovement.purchaseItemId = requestDTO.purchaseItemId || null;
-      return stockMovement;
-    } catch (error) {
-      throw new Error(
-        `Failed to map StockMovementRequestDTO to StockMovement: ${error}`,
-      );
-    }
+    const stockMovement = new StockMovement();
+    stockMovement.ingredientId = requestDTO.ingredientId;
+    stockMovement.quantity = requestDTO.quantity;
+    stockMovement.unitId = requestDTO.unitId;
+    stockMovement.stockMovementTypeId = requestDTO.stockMovementTypeId;
+    stockMovement.purchaseItemId = requestDTO.purchaseItemId || null;
+    return stockMovement;
   }
 
   public toEntity(stockMovement: StockMovementResponseDTO): StockMovement {

@@ -5,6 +5,7 @@ const mockProviderRepository = {
   create: jest.fn(),
   findById: jest.fn(),
   update: jest.fn(),
+  hasPurchases: jest.fn(),
   delete: jest.fn(),
   searchProvider: jest.fn(),
 };
@@ -60,6 +61,14 @@ describe('ProviderService', () => {
       expect(mockProviderRepository.findById).toHaveBeenCalledWith(1);
       expect(result).toEqual(mockProviderResponseDTO);
     });
+
+    it('should throw NotFoundError when the provider does not exist', async () => {
+      mockProviderRepository.findById.mockResolvedValue(undefined);
+
+      await expect(providerService.getProviderById(999)).rejects.toThrow(
+        'Provider with id 999 not found',
+      );
+    });
   });
 
   describe('searchProviders', () => {
@@ -91,13 +100,34 @@ describe('ProviderService', () => {
   describe('deleteProvider', () => {
     it('should delete provider successfully', async () => {
       mockProviderRepository.findById.mockResolvedValue(mockProviderResponseDTO);
+      mockProviderRepository.hasPurchases.mockResolvedValue(false);
       mockProviderRepository.delete.mockResolvedValue(mockProviderResponseDTO);
 
       const result = await providerService.deleteProvider(1);
 
       expect(mockProviderRepository.findById).toHaveBeenCalledWith(1);
+      expect(mockProviderRepository.hasPurchases).toHaveBeenCalledWith(1);
       expect(mockProviderRepository.delete).toHaveBeenCalledWith(1);
       expect(result).toEqual(mockProviderResponseDTO);
+    });
+
+    it('should reject deletion when the provider has purchases', async () => {
+      mockProviderRepository.findById.mockResolvedValue(mockProviderResponseDTO);
+      mockProviderRepository.hasPurchases.mockResolvedValue(true);
+
+      await expect(providerService.deleteProvider(1)).rejects.toThrow(
+        'Cannot delete provider with existing purchases',
+      );
+      expect(mockProviderRepository.delete).not.toHaveBeenCalled();
+    });
+
+    it('should throw NotFoundError and skip the delete when missing', async () => {
+      mockProviderRepository.findById.mockResolvedValue(undefined);
+
+      await expect(providerService.deleteProvider(999)).rejects.toThrow(
+        'Provider with id 999 not found',
+      );
+      expect(mockProviderRepository.delete).not.toHaveBeenCalled();
     });
   });
 });

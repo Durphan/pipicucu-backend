@@ -11,20 +11,20 @@ import {
   GmvByPaymentMethodResponseDTO,
   StockByDayResponseDTO,
 } from '../models/DTO/response/ordersByDayResponseDTO';
-import { HttpError } from '../../errors/httpError';
+import { ValidationError } from '../../errors/appError';
 
 export class MetricsServiceImpl implements IMetricsService {
   constructor(private metricsRepository: MetricsRepository) {}
 
   private validateDateRange(startDate?: string, endDate?: string): void {
     if (startDate && !this.isValidDate(startDate)) {
-      throw new HttpError(400, 'Invalid startDate format. Use YYYY-MM-DD');
+      throw new ValidationError('Invalid startDate format. Use YYYY-MM-DD');
     }
     if (endDate && !this.isValidDate(endDate)) {
-      throw new HttpError(400, 'Invalid endDate format. Use YYYY-MM-DD');
+      throw new ValidationError('Invalid endDate format. Use YYYY-MM-DD');
     }
     if (startDate && endDate && new Date(startDate) > new Date(endDate)) {
-      throw new HttpError(400, 'startDate cannot be after endDate');
+      throw new ValidationError('startDate cannot be after endDate');
     }
   }
 
@@ -75,7 +75,9 @@ export class MetricsServiceImpl implements IMetricsService {
     this.validateDateRange(startDate, endDate);
 
     if (ingredientId && (isNaN(ingredientId) || ingredientId <= 0)) {
-      throw new HttpError(400, 'Invalid ingredientId. Must be a positive integer');
+      throw new ValidationError(
+        'Invalid ingredientId. Must be a positive integer',
+      );
     }
 
     return await this.metricsRepository.getStockByDay(startDate, endDate, ingredientId);

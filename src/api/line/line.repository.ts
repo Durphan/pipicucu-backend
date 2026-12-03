@@ -3,6 +3,7 @@ import { Line, State, Transition, TransitionType } from '../models/entity';
 import { LineResponseDTO } from '../models/DTO/response/lineResponeDTO';
 import { LineMapper } from '../models/mappers/lineMapper';
 import { LineSearchResponseDTO } from '../models/DTO/response/lineSearchResponseDTO';
+import { NotFoundError, rethrow } from '../../errors/appError';
 
 export interface ILineRepository {
   changeStateLine(
@@ -41,15 +42,14 @@ export class LineRepository implements ILineRepository {
         .leftJoinAndSelect('line.product', 'product')
         .getOne();
       if (!line) {
-        throw new Error(`Line with id ${lineId} not found`);
+        return;
       }
       const newstate = await this._dbStateRepository.findOne({
         where: { id: stateId },
       });
       if (!newstate) {
-        throw new Error(`State with id ${newstate} not found`);
+        throw new NotFoundError(`State with id ${stateId} not found`);
       }
-      // line.preparation.state = newstate;
       const transitionType = await this._dbTransitionTypeRepository.findOne({
         where: { name: 'Line State Transition' },
       });
@@ -62,7 +62,6 @@ export class LineRepository implements ILineRepository {
         .values({
           transitionType: transitionType,
           createdAt: new Date(),
-          // fromState: line.preparation.state,
           toState: newstate,
           transitionatorId: line.id,
           duration: Date.now() - line.createdAt.getTime(),
@@ -72,7 +71,7 @@ export class LineRepository implements ILineRepository {
       return this._lineMapper.toResponseDTO(line);
     } catch (error: any) {
       console.error(`Error changing state of line with id ${lineId}:`, error);
-      throw new Error('Failed to change line state');
+      rethrow(error, 'Failed to change line state');
     }
   }
 
@@ -90,12 +89,12 @@ export class LineRepository implements ILineRepository {
         .where('line.id = :id', { id })
         .getOne();
       if (!line) {
-        throw new Error(`Line with id ${id} not found`);
+        return;
       }
       return this._lineMapper.toResponseDTO(line);
     } catch (error: any) {
       console.error(`Error fetching line with id ${id}:`, error);
-      throw new Error('Failed to fetch line');
+      rethrow(error, 'Failed to fetch line');
     }
   }
 
@@ -114,7 +113,7 @@ export class LineRepository implements ILineRepository {
         `Error fetching lines for order with id ${orderId}:`,
         error,
       );
-      throw new Error('Failed to fetch lines for order');
+      rethrow(error, 'Failed to fetch lines for order');
     }
   }
 
@@ -136,7 +135,7 @@ export class LineRepository implements ILineRepository {
       return this._lineMapper.toSearchResponseDTO(linesAndCount, page, limit);
     } catch (error: any) {
       console.error(`Error fetching lines by state with id ${stateId}:`, error);
-      throw new Error('Failed to fetch lines by state');
+      rethrow(error, 'Failed to fetch lines by state');
     }
   }
 
@@ -145,7 +144,7 @@ export class LineRepository implements ILineRepository {
       await this._dbLineRepository.delete(lineIds);
     } catch (error: any) {
       console.error('Error deleting lines:', error);
-      throw new Error('Failed to delete lines');
+      rethrow(error, 'Failed to delete lines');
     }
   }
 }

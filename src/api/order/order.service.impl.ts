@@ -1,4 +1,4 @@
-import { HttpError } from '../../errors/httpError';
+import { ValidationError, NotFoundError, rethrow } from '../../errors/appError';
 import { ILineService } from '../line/line.service';
 import { IProductService } from '../product/product.service';
 import { Line } from '../models/entity/line';
@@ -26,7 +26,7 @@ export class OrderService implements IOrderService {
   async create(orderRequest: OrderRequestDTO): Promise<OrderResponseDTO> {
     try {
       if (this._hasRepeatedProducts(orderRequest)) {
-        throw new HttpError(400, 'Order contains repeated products');
+        throw new ValidationError('Order contains repeated products');
       }
       const order =
         await this._orderMapper.orderRequestDTOToOrder(orderRequest);
@@ -39,15 +39,16 @@ export class OrderService implements IOrderService {
       return await this._orderRepository.create(order);
     } catch (error: any) {
       console.error('Error creating order:', error);
-      throw new HttpError(
-        error.status || 500,
-        error.message || 'Internal Server Error',
-      );
+      rethrow(error, 'Internal Server Error');
     }
   }
 
   async getById(id: number): Promise<OrderResponseDTO> {
-    return await this._orderRepository.getById(id);
+    const order = await this._orderRepository.getById(id);
+    if (!order) {
+      throw new NotFoundError(`Order id ${id} not found`);
+    }
+    return order;
   }
 
   async update(
@@ -55,13 +56,15 @@ export class OrderService implements IOrderService {
     orderRequest: OrderRequestDTO,
   ): Promise<OrderResponseDTO> {
     if (this._hasRepeatedProducts(orderRequest)) {
-      throw new HttpError(400, 'Order contains repeated products');
+      throw new ValidationError('Order contains repeated products');
     }
 
-    // Fetch existing order with lines
     const existingOrder = await this._orderRepository.getById(id);
+    if (!existingOrder) {
+      throw new NotFoundError(`Order id ${id} not found`);
+    }
 
-    // Compare and update lines selectively
+
     const { updatedLines, deletedLines } = await this._compareAndUpdateLines(
       existingOrder,
       orderRequest.lines.map((line) => ({
@@ -71,15 +74,13 @@ export class OrderService implements IOrderService {
       id,
     );
 
-    // Delete removed lines
+
     if (deletedLines.length > 0) {
       await this._lineService.deleteLines(deletedLines);
     }
 
-    // Recalculate totals
     const recalculatedTotals = this._recalculateTotals(updatedLines);
 
-    // Recalculate total cost
     let totalCost = 0;
     for (const line of updatedLines) {
       if (line.cost) {
@@ -90,7 +91,6 @@ export class OrderService implements IOrderService {
     const updatedOrder =
       await this._orderMapper.orderRequestDTOToOrder(orderRequest);
 
-    // Set the order relationship on all lines to ensure bidirectional relationship
     for (const line of updatedLines) {
       line.order = updatedOrder;
     }
@@ -106,12 +106,18 @@ export class OrderService implements IOrderService {
 
     Object.assign(updatedOrder, orderUpdate);
 
-    // Ensure cost is properly set
     if (orderUpdate.cost !== undefined) {
       updatedOrder.cost = orderUpdate.cost;
     }
 
-    return await this._orderRepository.update(id, updatedOrder);
+    const updatedOrderResult = await this._orderRepository.update(
+      id,
+      updatedOrder,
+    );
+    if (!updatedOrderResult) {
+      throw new NotFoundError(`Order id ${id} not found`);
+    }
+    return updatedOrderResult;
   }
 
   private async _compareAndUpdateLines(
@@ -131,14 +137,12 @@ export class OrderService implements IOrderService {
       { product: { id: number }; quantity: number; productType?: string }
     >();
 
-    // Create map of new lines by product ID
     newLines.forEach((line) =>
       newLineMap.set(line.product.id, {
         product: line.product,
         quantity: line.quantity,
       }),
     );
-    // Compare existing lines
     for (const existingLine of existingLines) {
       const newLine = newLineMap.get(Number(existingLine.product.id));
       if (newLine) {
@@ -153,7 +157,6 @@ export class OrderService implements IOrderService {
           });
           updatedLines.push(updatedLine);
         } else {
-          // Keep existing line
           const lineEntity = await this._getLineEntityById(existingLine.id);
           updatedLines.push(lineEntity);
         }
@@ -176,7 +179,6 @@ export class OrderService implements IOrderService {
       }
     }
 
-    // Add new lines
     for (const [, newLine] of newLineMap) {
       const newLineEntity = await this._createNewLine(
         {
@@ -187,7 +189,6 @@ export class OrderService implements IOrderService {
         },
         orderId,
       );
-      // Handle stock movement for new line
       const productFound = await this._productService.getProductById(
         newLineEntity.productId,
       );
@@ -212,7 +213,6 @@ export class OrderService implements IOrderService {
       productType?: string;
     },
   ): Promise<Line> {
-    // Fetch existing line entity
     const lineEntity = await this._getLineEntityById(lineId);
     const lastQuantity = lineEntity.quantity;
     console.log(
@@ -222,13 +222,11 @@ export class OrderService implements IOrderService {
       `[DEBUG] Current unitPrice=${lineEntity.unitPrice}, current totalPrice=${lineEntity.totalPrice}`,
     );
 
-    // Update quantity and recalculate totalPrice and subTotal
     lineEntity.quantity = Number(newLineData.quantity);
     lineEntity.totalPrice = Number(
       (lineEntity.unitPrice * newLineData.quantity).toFixed(2),
     );
 
-    // Calculate subTotal using pre-tax price (we need to fetch the product to get preTaxPrice)
     const product = await this._productService.getProductById(
       lineEntity.productId,
     );
@@ -237,20 +235,17 @@ export class OrderService implements IOrderService {
         (product.preTaxPrice * newLineData.quantity).toFixed(2),
       );
     } else {
-      // Fallback: assume subTotal is the same as totalPrice if we can't get preTaxPrice
       lineEntity.subTotal = lineEntity.totalPrice;
     }
 
     lineEntity.updatedAt = new Date();
 
-    // Update product if changed and recalculate cost
     if (lineEntity.productId !== newLineData.product.id) {
       lineEntity.productId = newLineData.product.id;
       console.log(
         `[DEBUG] Product changed from ${lineEntity.productId} to ${newLineData.product.id}`,
       );
 
-      // Fetch the new product with recipe to recalculate cost
       const newProduct = await this._productService.getProductById(
         newLineData.product.id,
       );
@@ -262,12 +257,10 @@ export class OrderService implements IOrderService {
           totalCost += ingredientCost * recipeIngredient.quantity;
         }
         lineEntity.cost = Number(totalCost.toFixed(2));
-        // Note: We can't directly assign the DTO product to entity, so we keep the cost calculation
       } else {
-        lineEntity.cost = 0; // Default to 0 if no recipe
+        lineEntity.cost = 0;
       }
     } else {
-      // If product didn't change, recalculate cost if recipe is available
       if (
         lineEntity.product &&
         lineEntity.product.recipe &&
@@ -281,7 +274,6 @@ export class OrderService implements IOrderService {
         }
         lineEntity.cost = Number(totalCost.toFixed(2));
       } else {
-        // If product recipe is not loaded, try to fetch it using product service
         const productDTO = await this._productService.getProductById(
           lineEntity.productId,
         );
@@ -294,7 +286,7 @@ export class OrderService implements IOrderService {
           }
           lineEntity.cost = Number(totalCost.toFixed(2));
         } else {
-          lineEntity.cost = 0; // Default to 0 if no recipe
+          lineEntity.cost = 0;
         }
       }
     }
@@ -325,14 +317,11 @@ export class OrderService implements IOrderService {
     },
     orderId: number,
   ): Promise<Line> {
-    // Use orderMapper logic to create line
-    // This is a simplified version - in practice, you'd need product repository
     const line = new Line();
     line.productId = newLineData.product.id;
     line.quantity = Number(newLineData.quantity);
     line.orderId = orderId; // Set the orderId
 
-    // Fetch product to get unitPrice
     const product = await this._productService.getProductById(
       newLineData.product.id,
     );
@@ -343,9 +332,8 @@ export class OrderService implements IOrderService {
       );
       line.subTotal = Number(
         (product.preTaxPrice * newLineData.quantity).toFixed(2),
-      ); // Use pre-tax price for subTotal
+      );
 
-      // Calculate cost based on recipe
       if (product.recipe && product.recipe.ingredients) {
         let totalCost = 0;
         for (const recipeIngredient of product.recipe.ingredients) {
@@ -357,7 +345,6 @@ export class OrderService implements IOrderService {
         line.cost = 0;
       }
     } else {
-      // Fallback if product not found
       line.unitPrice = 0;
       line.totalPrice = 0;
       line.subTotal = 0;
@@ -371,13 +358,10 @@ export class OrderService implements IOrderService {
   }
 
   private async _getLineEntityById(lineId: string): Promise<Line> {
-    // Fetch line entity from repository
     const lineResponse = await this._lineService.findById(Number(lineId));
     if (!lineResponse) {
-      throw new HttpError(404, `Line with id ${lineId} not found`);
+      throw new NotFoundError(`Line with id ${lineId} not found`);
     }
-    // Convert DTO back to entity - this is a simplification
-    // In a real implementation, you'd fetch the entity directly
     const line = new Line();
     line.id = Number(lineResponse.id);
     line.quantity = lineResponse.quantity;
@@ -398,7 +382,6 @@ export class OrderService implements IOrderService {
     let total = 0;
 
     for (const line of lines) {
-      // Use the subTotal column from the line entity
       const lineSubTotal = Number(line.subTotal);
       const lineTotal = Number(line.totalPrice);
       subTotal += lineSubTotal;
@@ -407,7 +390,6 @@ export class OrderService implements IOrderService {
 
     const taxTotal = total - subTotal;
 
-    // Ensure proper numeric conversion and rounding
     const roundedSubTotal = Number(subTotal.toFixed(2));
     const roundedTotal = Number(total.toFixed(2));
     const roundedTaxTotal = Number(taxTotal.toFixed(2));
@@ -420,7 +402,11 @@ export class OrderService implements IOrderService {
   }
 
   async delete(id: number): Promise<OrderResponseDTO> {
-    return await this._orderRepository.delete(id);
+    const order = await this._orderRepository.delete(id);
+    if (!order) {
+      throw new NotFoundError(`Order id ${id} not found`);
+    }
+    return order;
   }
 
   async getOrdersByClientName(
@@ -449,9 +435,16 @@ export class OrderService implements IOrderService {
   ): Promise<OrderResponseDTO> {
     const order = await this._orderRepository.getById(orderId);
     if (!order) {
-      throw new HttpError(404, `Order with id ${orderId} not found`);
+      throw new NotFoundError(`Order id ${orderId} not found`);
     }
-    return await this._orderRepository.changeStateOrder(orderId, stateId);
+    const updatedOrder = await this._orderRepository.changeStateOrder(
+      orderId,
+      stateId,
+    );
+    if (!updatedOrder) {
+      throw new NotFoundError(`Order with id ${orderId} not found`);
+    }
+    return updatedOrder;
   }
 
   async getComanda(

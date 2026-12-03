@@ -1,6 +1,6 @@
 import { Repository } from 'typeorm';
 import { StockMovement } from '../models/entity';
-import { HttpError } from '../../errors/httpError';
+import { InternalError } from '../../errors/appError';
 
 export interface IStockMovementRepository {
   findById(id: number): Promise<StockMovement | void>;
@@ -23,15 +23,12 @@ export class StockMovementRepository implements IStockMovementRepository {
         relations: ['ingredient', 'unit', 'stockMovementType'],
       });
       if (!stockMovement) {
-        throw new HttpError(404, `StockMovement with id ${id} not found`);
+        return;
       }
       return stockMovement;
     } catch (error: any) {
       console.error(`Error fetching stockMovement with id ${id}:`, error);
-      throw new HttpError(
-        error.status || 500,
-        error.message || `Could not fetch stockMovement with id ${id}`,
-      );
+      throw new InternalError(`Could not fetch stockMovement`);
     }
   }
 
@@ -49,18 +46,14 @@ export class StockMovementRepository implements IStockMovementRepository {
         .where('stockMovement.id = :id', { id: stockMovement.id })
         .getOne();
       if (!createdStockMovement) {
-        throw new HttpError(
-          500,
+        throw new InternalError(
           'Failed to retrieve created stock movement after saving',
         );
       }
       return createdStockMovement;
     } catch (error: any) {
       console.error('Error creating stockMovement:', error);
-      throw new HttpError(
-        error.status || 500,
-        error.message || 'Could not create stockMovement',
-      );
+      throw new InternalError('Could not create stockMovement');
     }
   }
 
@@ -83,10 +76,7 @@ export class StockMovementRepository implements IStockMovementRepository {
       return [stockMovements, total];
     } catch (error: any) {
       console.error('Error fetching paginated stockMovements:', error);
-      throw new HttpError(
-        error.status || 500,
-        error.message || 'Internal Server Error',
-      );
+      throw new InternalError('Internal Server Error');
     }
   }
 }

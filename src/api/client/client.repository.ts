@@ -3,7 +3,7 @@ import { Client } from '../models/entity';
 import { ClientResponseDTO } from '../models/DTO/response/clientResponseDTO';
 import { ClientSearchResponseDTO } from '../models/DTO/response/clientSearchResponseDTO';
 import { ClientMapper } from '../models/mappers/clientMapper';
-import { HttpError } from '../../errors/httpError';
+import { InternalError } from '../../errors/appError';
 import logger from '../../config/logger';
 
 export interface ICLientRepository {
@@ -45,7 +45,7 @@ export class ClientRepository implements ICLientRepository {
       );
     } catch (error: any) {
       logger.error('Error searching clients by name', { search, error: error.message, stack: error.stack });
-      throw new HttpError(500, 'Failed to search clients by name');
+      throw new InternalError('Failed to search clients by name');
     }
   }
 
@@ -59,16 +59,12 @@ export class ClientRepository implements ICLientRepository {
         .then((client) => {
           if (client) {
             return this._clientMapper.toResponseDTO(client);
-          } else {
-            throw new HttpError(404, `Client with id ${id} not found`);
           }
+          return undefined;
         });
     } catch (error: any) {
       logger.error('Error fetching client by ID', { id, error: error.message, stack: error.stack });
-      throw new HttpError(
-        error.status || 500,
-        error.message || 'Failed to fetch client',
-      );
+      throw new InternalError('Failed to fetch client');
     }
   }
 
@@ -79,10 +75,7 @@ export class ClientRepository implements ICLientRepository {
       });
     } catch (error: any) {
       logger.error('Error creating client', { error: error.message, stack: error.stack });
-      throw new HttpError(
-        error.status || 500,
-        error.message || 'Failed to create client',
-      );
+      throw new InternalError('Failed to create client');
     }
   }
 
@@ -90,15 +83,12 @@ export class ClientRepository implements ICLientRepository {
     try {
       const existingClient = await this._dbClientRepository.update(id, client);
       if (existingClient.affected === 0) {
-        throw new HttpError(404, `Client with id ${id} not found`);
+        return;
       }
       return this._clientMapper.toResponseDTO({ ...client, id });
     } catch (error: any) {
       logger.error('Error updating client', { id, error: error.message, stack: error.stack });
-      throw new HttpError(
-        error.status || 500,
-        error.message || `Failed to update client with id ${id}`,
-      );
+      throw new InternalError(`Failed to update client`);
     }
   }
 
@@ -108,15 +98,11 @@ export class ClientRepository implements ICLientRepository {
       if (client) {
         await this._dbClientRepository.delete(id);
         return this._clientMapper.toResponseDTO(client);
-      } else {
-        throw new HttpError(404, `Client with id ${id} not found`);
       }
+      return;
     } catch (error: any) {
       logger.error('Error deleting client', { id, error: error.message, stack: error.stack });
-      throw new HttpError(
-        error.status || 500,
-        error.message || `Failed to delete client with id ${id}`,
-      );
+      throw new InternalError(`Failed to delete client`);
     }
   }
 }

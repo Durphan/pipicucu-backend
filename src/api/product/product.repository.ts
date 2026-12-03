@@ -3,14 +3,14 @@ import { Product } from '../models/entity';
 import { ProductMapper } from '../models/mappers/productMapper';
 import { ProductSearchResponseDTO } from '../models/DTO/response/productSearchResponseDTO';
 import { ProductResponseDTO } from '../models/DTO/response/productResponseDTO';
-import { HttpError } from '../../errors/httpError';
+import { InternalError } from '../../errors/appError';
 import { CustomProductResponsePaginatedDTO } from '../models/DTO/response/customProductResponsePaginatedDTO';
 
 export interface IProductRepository {
-  findById(id: number): Promise<ProductResponseDTO>;
+  findById(id: number): Promise<ProductResponseDTO | void>;
   create(product: Product): Promise<ProductResponseDTO>;
-  update(id: number, product: Product): Promise<ProductResponseDTO>;
-  delete(id: number): Promise<ProductResponseDTO>;
+  update(id: number, product: Product): Promise<ProductResponseDTO | void>;
+  delete(id: number): Promise<ProductResponseDTO | void>;
   getByCategoryId(
     categoryId: number,
     page: number,
@@ -82,7 +82,7 @@ export class ProductRepository implements IProductRepository {
     return { dataQuery, countQuery };
   }
 
-  async findById(id: number): Promise<ProductResponseDTO> {
+  async findById(id: number): Promise<ProductResponseDTO | void> {
     try {
       const product = await this._dbProductRepository
         .createQueryBuilder('product')
@@ -94,7 +94,7 @@ export class ProductRepository implements IProductRepository {
         .getOne();
       if (!product) {
         console.warn(`No product found with id ${id}`);
-        throw new HttpError(404, `findById :: Product id ${id} not found`);
+        return;
       }
       // Get cost using CTE
       if (product.recipeId) {
@@ -107,10 +107,7 @@ export class ProductRepository implements IProductRepository {
       return this._productMapper.toResponseDTO(product);
     } catch (error: any) {
       console.error(`Error finding product with id ${id}:`, error);
-      throw new HttpError(
-        error.status || 500,
-        error.message || 'Failed to find product by ID',
-      );
+      throw new InternalError('Failed to find product by ID');
     }
   }
 
@@ -120,13 +117,13 @@ export class ProductRepository implements IProductRepository {
       return this._productMapper.toResponseDTO(productCreated);
     } catch (error: any) {
       console.error('Error creating product:', error);
-      throw new HttpError(
-        error.status || 500,
-        error.message || 'Failed to create product',
-      );
+      throw new InternalError('Failed to create product');
     }
   }
-  async update(id: number, product: Product): Promise<ProductResponseDTO> {
+  async update(
+    id: number,
+    product: Product,
+  ): Promise<ProductResponseDTO | void> {
     product.id = id;
     try {
       const existingProduct = await this._dbProductRepository
@@ -139,7 +136,7 @@ export class ProductRepository implements IProductRepository {
         .getOne();
       if (!existingProduct) {
         console.warn(`No product found with id ${id} to update`);
-        throw new HttpError(404, `update :: Product id ${id} not found`);
+        return;
       }
       product.recipe.id = existingProduct.recipe.id;
       await this._dbProductRepository.manager.remove(
@@ -149,14 +146,11 @@ export class ProductRepository implements IProductRepository {
       return this._productMapper.toResponseDTO(updatedProduct);
     } catch (error: any) {
       console.error(`Error updating product with id ${id}:`, error);
-      throw new HttpError(
-        error.status || 500,
-        error.message || 'Failed to update product',
-      );
+      throw new InternalError('Failed to update product');
     }
   }
 
-  async delete(id: number): Promise<ProductResponseDTO> {
+  async delete(id: number): Promise<ProductResponseDTO | void> {
     try {
       const productToDelete = await this._dbProductRepository
         .createQueryBuilder('product')
@@ -168,17 +162,14 @@ export class ProductRepository implements IProductRepository {
         .getOne();
       if (!productToDelete) {
         console.warn(`No product found with id ${id} to delete`);
-        throw new HttpError(404, `delete :: Product id ${id} not found`);
+        return;
       }
       await this._dbProductRepository.manager.remove(productToDelete.recipe);
       await this._dbProductRepository.delete(id);
       return this._productMapper.toResponseDTO(productToDelete);
     } catch (error: any) {
       console.error(`Error deleting product with id ${id}:`, error);
-      throw new HttpError(
-        error.status || 500,
-        error.message || 'Failed to delete product',
-      );
+      throw new InternalError('Failed to delete product');
     }
   }
 
@@ -222,10 +213,7 @@ export class ProductRepository implements IProductRepository {
         `Error finding products by category id ${categoryId}:`,
         error,
       );
-      throw new HttpError(
-        error.status || 500,
-        error.message || 'Failed to find products by category id',
-      );
+      throw new InternalError('Failed to find products by category id');
     }
   }
 
@@ -269,20 +257,11 @@ export class ProductRepository implements IProductRepository {
       );
     } catch (error: any) {
       console.error(`Error finding products by name ${name}:`, error);
-      throw new HttpError(
-        error.status || 500,
-        error.message || 'Failed to find products by name',
-      );
+      throw new InternalError('Failed to find products by name');
     }
   }
 
-  /**
-   * Retrieves all custom products with pagination.
-   * @param page The page number to retrieve (1-based).
-   * @param limit The number of items per page.
-   * @returns A Promise that resolves to the CustomProductResponsePaginatedDTO containing the paginated results.
-   * @throws HttpError if there's an error during retrieval.
-   */
+
   async getAllCustomProducts(
     page: number,
     limit: number,
@@ -312,10 +291,7 @@ export class ProductRepository implements IProductRepository {
       );
     } catch (error: any) {
       console.error('Error finding all custom products:', error);
-      throw new HttpError(
-        error.status || 500,
-        error.message || 'Failed to find all custom products',
-      );
+      throw new InternalError('Failed to find all custom products');
     }
   }
 }

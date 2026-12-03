@@ -7,7 +7,11 @@ import { PurchasePageResponseDTO } from '../models/DTO/response/purchasePageResp
 import { PurchaseItem } from '../models/entity';
 import { IPurchaseRepository } from './purchase.repository';
 import { IPurchaseService } from './purchase.service';
-import { HttpError } from '../../errors/httpError';
+import {
+  ValidationError,
+  NotFoundError,
+  rethrow,
+} from '../../errors/appError';
 import logger from '../../config/logger';
 import {
   CreatePurchaseStrategy,
@@ -35,7 +39,7 @@ export class PurchaseService implements IPurchaseService {
         error: error.message,
         stack: error.stack,
       });
-      throw new HttpError(500, 'Failed to create purchase');
+      rethrow(error, 'Failed to create purchase');
     }
   }
 
@@ -45,8 +49,7 @@ export class PurchaseService implements IPurchaseService {
     sort: string = 'date_desc',
   ): Promise<PurchasePageResponseDTO> {
     if (page < 0 || size < 1 || size > 100) {
-      throw new HttpError(
-        400,
+      throw new ValidationError(
         page < 0 ? 'Page must be >= 0' : 'Size must be between 1 and 100',
       );
     }
@@ -61,7 +64,11 @@ export class PurchaseService implements IPurchaseService {
   }
 
   async getPurchaseById(id: number): Promise<PurchaseResponseDTO | void> {
-    return await this._purchaseRepository.findById(id);
+    const purchase = await this._purchaseRepository.findById(id);
+    if (!purchase) {
+      throw new NotFoundError(`Purchase with id ${id} not found`);
+    }
+    return purchase;
   }
 
   async updatePurchase(
@@ -76,11 +83,15 @@ export class PurchaseService implements IPurchaseService {
         error: error.message,
         stack: error.stack,
       });
-      throw new HttpError(500, 'Failed to update purchase');
+      rethrow(error, 'Failed to update purchase');
     }
   }
 
   async deletePurchase(id: number): Promise<PurchaseResponseDTO | void> {
-    return await this._purchaseRepository.delete(id);
+    const purchase = await this._purchaseRepository.delete(id);
+    if (!purchase) {
+      throw new NotFoundError(`Purchase with id ${id} not found`);
+    }
+    return purchase;
   }
 }

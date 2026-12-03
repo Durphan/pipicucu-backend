@@ -3,6 +3,7 @@ import { LineSearchResponseDTO } from '../models/DTO/response/lineSearchResponse
 import { Line } from '../models/entity/line';
 import { ILineRepository } from './line.repository';
 import { ILineService } from './line.service';
+import { NotFoundError, rethrow } from '../../errors/appError';
 
 export class LineService implements ILineService {
   constructor(private readonly _lineRepository: ILineRepository) {}
@@ -12,19 +13,30 @@ export class LineService implements ILineService {
     stateId: number,
   ): Promise<LineResponseDTO | void> {
     try {
-      return await this._lineRepository.changeStateLine(lineId, stateId);
+      const line = await this._lineRepository.changeStateLine(
+        lineId,
+        stateId,
+      );
+      if (!line) {
+        throw new NotFoundError(`Line with id ${lineId} not found`);
+      }
+      return line;
     } catch (error: any) {
       console.error(`Error changing state of line with id ${lineId}:`, error);
-      throw new Error('Failed to change line state');
+      rethrow(error, 'Failed to change line state');
     }
   }
 
   async findById(id: number): Promise<LineResponseDTO | void> {
     try {
-      return await this._lineRepository.findById(id);
+      const line = await this._lineRepository.findById(id);
+      if (!line) {
+        throw new NotFoundError(`Line with id ${id} not found`);
+      }
+      return line;
     } catch (error: any) {
       console.error(`Error fetching line with id ${id}:`, error);
-      throw new Error('Failed to fetch line');
+      rethrow(error, 'Failed to fetch line');
     }
   }
 
@@ -36,7 +48,7 @@ export class LineService implements ILineService {
         `Error fetching lines for order with id ${orderId}:`,
         error,
       );
-      throw new Error('Failed to fetch lines for order');
+      rethrow(error, 'Failed to fetch lines for order');
     }
   }
 
@@ -49,7 +61,7 @@ export class LineService implements ILineService {
       return await this._lineRepository.getLinesByState(stateId, page, limit);
     } catch (error: any) {
       console.error(`Error fetching lines with state ${stateId}:`, error);
-      throw new Error('Failed to fetch lines by state');
+      rethrow(error, 'Failed to fetch lines by state');
     }
   }
 
@@ -59,7 +71,7 @@ export class LineService implements ILineService {
       await this._lineRepository.deleteLines(lineIds);
     } catch (error: any) {
       console.error('Error deleting lines:', error);
-      throw new Error('Failed to delete lines');
+      rethrow(error, 'Failed to delete lines');
     }
   }
 }

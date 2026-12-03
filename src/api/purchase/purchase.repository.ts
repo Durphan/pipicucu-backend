@@ -3,7 +3,7 @@ import { Purchase, PurchaseItem } from '../models/entity';
 import { PurchaseResponseDTO } from '../models/DTO/response/purchaseResponseDTO';
 import { PurchasePageResponseDTO } from '../models/DTO/response/purchasePageResponseDTO';
 import { PurchaseMapper } from '../models/mappers/purchaseMapper';
-import { HttpError } from '../../errors/httpError';
+import { InternalError } from '../../errors/appError';
 import logger from '../../config/logger';
 
 export interface IPurchaseRepository {
@@ -45,11 +45,7 @@ export class PurchaseRepository implements IPurchaseRepository {
         error: error.message,
         stack: error.stack,
       });
-      throw new HttpError(
-        error.status || 500,
-        error.message ||
-          `Failed to find purchase items for purchaseId ${purchaseId}`,
-      );
+      throw new InternalError('Failed to find purchase items');
     } finally {
       await queryRunner.release();
     }
@@ -87,7 +83,7 @@ export class PurchaseRepository implements IPurchaseRepository {
         error: error.message,
         stack: error.stack,
       });
-      throw new HttpError(500, 'Failed to fetch paginated purchases');
+      throw new InternalError('Failed to fetch paginated purchases');
     }
   }
 
@@ -102,19 +98,15 @@ export class PurchaseRepository implements IPurchaseRepository {
         .getOne();
       if (purchase) {
         return this._purchaseMapper.toResponseDTO(purchase);
-      } else {
-        throw new HttpError(404, `Purchase with id ${id} not found`);
       }
+      return;
     } catch (error: any) {
       logger.error('Error fetching purchase by ID', {
         id,
         error: error.message,
         stack: error.stack,
       });
-      throw new HttpError(
-        error.status || 500,
-        error.message || 'Failed to fetch purchase',
-      );
+      throw new InternalError('Failed to fetch purchase');
     }
   }
 
@@ -138,7 +130,7 @@ export class PurchaseRepository implements IPurchaseRepository {
         .where('purchase.id = :id', { id: purchase.id })
         .getOne();
       if (!savedPurchase) {
-        throw new HttpError(500, 'Failed to retrieve saved purchase');
+        throw new InternalError('Failed to retrieve saved purchase');
       }
       return this._purchaseMapper.toResponseDTO(savedPurchase);
     } catch (error: any) {
@@ -147,10 +139,7 @@ export class PurchaseRepository implements IPurchaseRepository {
         error: error.message,
         stack: error.stack,
       });
-      throw new HttpError(
-        error.status || 500,
-        error.message || 'Failed to create purchase',
-      );
+      throw new InternalError('Failed to create purchase');
     } finally {
       await queryRunner.release();
     }
@@ -182,10 +171,7 @@ export class PurchaseRepository implements IPurchaseRepository {
         error: error.message,
         stack: error.stack,
       });
-      throw new HttpError(
-        error.status || 500,
-        error.message || `Failed to update purchase with id ${id}`,
-      );
+      throw new InternalError(`Failed to update purchase`);
     }
   }
 
@@ -205,9 +191,9 @@ export class PurchaseRepository implements IPurchaseRepository {
         await this._dbPurchaseRepository.delete(id);
         await queryRunner.commitTransaction();
         return this._purchaseMapper.toResponseDTO(purchase);
-      } else {
-        throw new HttpError(404, `Purchase with id ${id} not found`);
       }
+      await queryRunner.rollbackTransaction();
+      return;
     } catch (error: any) {
       await queryRunner.rollbackTransaction();
       logger.error('Error deleting purchase', {
@@ -215,10 +201,7 @@ export class PurchaseRepository implements IPurchaseRepository {
         error: error.message,
         stack: error.stack,
       });
-      throw new HttpError(
-        error.status || 500,
-        error.message || `Failed to delete purchase with id ${id}`,
-      );
+      throw new InternalError(`Failed to delete purchase`);
     } finally {
       await queryRunner.release();
     }

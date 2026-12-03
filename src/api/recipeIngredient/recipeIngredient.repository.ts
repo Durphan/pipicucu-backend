@@ -1,7 +1,7 @@
 import { Repository } from 'typeorm';
 import { RecipeIngredientResponseDTO } from '../models/DTO/response/recipeIngredientResponseDTO';
 import { RecipeIngredient } from '../models/entity';
-import { HttpError } from '../../errors/httpError';
+import { InternalError } from '../../errors/appError';
 
 export interface IRecipeIngredientRepository {
   getKitchenBoard(
@@ -68,10 +68,7 @@ export class RecipeIngredientRepository
       );
     } catch (error: any) {
       console.error('Error fetching kitchen board:', error);
-      throw new HttpError(
-        error.status || 500,
-        error.message || 'Internal Server Error',
-      );
+      throw new InternalError('Internal Server Error');
     }
   }
 }

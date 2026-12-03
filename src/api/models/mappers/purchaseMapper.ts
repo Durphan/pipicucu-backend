@@ -3,6 +3,7 @@ import { PurchaseResponseDTO } from '../DTO/response/purchaseResponseDTO';
 import { PurchasePageResponseDTO } from '../DTO/response/purchasePageResponseDTO';
 import { PurchaseItem } from '../entity';
 import { CreatePurchaseDto } from '../DTO/request/purchaseRequestDTO';
+import { ValidationError } from '../../../errors/appError';
 
 export class PurchaseMapper {
   toResponseDTO(purchase: Purchase): PurchaseResponseDTO {
@@ -24,7 +25,9 @@ export class PurchaseMapper {
 
   responseDTOToEntity(dto: PurchaseResponseDTO): Purchase {
     if (!dto.purchaseItems || dto.purchaseItems.length === 0) {
-      throw new Error('Purchase must have at least one purchase item');
+      throw new ValidationError(
+        'Purchase must have at least one purchase item',
+      );
     }
     const purchase = new Purchase();
     purchase.id = dto.id;
@@ -48,7 +51,9 @@ export class PurchaseMapper {
 
   createDTOToEntity(dto: CreatePurchaseDto): Purchase {
     if (!dto.purchaseItems || dto.purchaseItems.length === 0) {
-      throw new Error('Purchase must have at least one purchase item');
+      throw new ValidationError(
+        'Purchase must have at least one purchase item',
+      );
     }
     const purchase = new Purchase();
     purchase.providerId = dto.providerId;

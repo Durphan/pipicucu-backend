@@ -4,7 +4,7 @@ import { ProductResponseDTO } from '../DTO/response/productResponseDTO';
 import { ProductSearchResponseDTO } from '../DTO/response/productSearchResponseDTO';
 import { Category, Ingredient, Product, Recipe, ProductType } from '../entity';
 import { RecipeIngredient } from '../entity/recipeIngredient';
-import { HttpError } from '../../../errors/httpError';
+import { ValidationError, NotFoundError } from '../../../errors/appError';
 
 export interface IProductEntityMapper {
   requestDTOToEntity(requestDTO: ProductRequestDTO): Promise<Product>;
@@ -65,24 +65,21 @@ export class ProductMapper
       id: requestDTO.category,
     });
     if (!category) {
-      throw new HttpError(
-        404,
+      throw new NotFoundError(
         `Category with id ${requestDTO.category} not found`,
       );
     }
     if (!Array.isArray(requestDTO.ingredients)) {
-      throw new HttpError(400, 'ingredients must be an array');
+      throw new ValidationError('ingredients must be an array');
     }
     product.category = category;
 
-    // Set product type and parent product for custom products
     if (requestDTO.productTypeId) {
       const productType = await this._productTypeRepository.findOneBy({
         id: requestDTO.productTypeId,
       });
       if (!productType) {
-        throw new HttpError(
-          404,
+        throw new NotFoundError(
           `ProductType with id ${requestDTO.productTypeId} not found`,
         );
       }
@@ -95,8 +92,7 @@ export class ProductMapper
         id: requestDTO.parentProductId,
       });
       if (!parentProduct) {
-        throw new HttpError(
-          404,
+        throw new NotFoundError(
           `Parent Product with id ${requestDTO.parentProductId} not found`,
         );
       }
@@ -109,8 +105,7 @@ export class ProductMapper
     const recipeIngredient = requestDTO.ingredients.map((ingredient) => {
       const ingredientEntity = ingredients.find((i) => i.id === ingredient.id);
       if (!ingredientEntity) {
-        throw new HttpError(
-          404,
+        throw new NotFoundError(
           `Ingredient with id ${ingredient.id} not found`,
         );
       }
@@ -129,7 +124,9 @@ export class ProductMapper
 
   public async responseDTOToEntity(dto: ProductResponseDTO): Promise<Product> {
     if (!dto) {
-      throw new HttpError(400, 'Invalid input: ProductResponseDTO is required');
+      throw new ValidationError(
+        'Invalid input: ProductResponseDTO is required',
+      );
     }
 
     const product = new Product();
@@ -142,7 +139,6 @@ export class ProductMapper
     product.createdAt = new Date(dto.createdAt);
     product.updatedAt = new Date(dto.updatedAt);
 
-    // Map category
     if (dto.category) {
       const category = new Category();
       category.id = dto.category.id;
@@ -150,13 +146,11 @@ export class ProductMapper
       product.category = category;
     }
 
-    // Map recipe if present
     if (dto.recipe) {
       const recipe = new Recipe();
       recipe.id = dto.recipe.id;
       recipe.cost = dto.recipe.cost || 0;
 
-      // Map ingredients
       if (dto.recipe.ingredients && Array.isArray(dto.recipe.ingredients)) {
         const ingredients = await this._ingredientRepository.find();
         recipe.recipeIngredient = dto.recipe.ingredients.map((ing) => {
@@ -164,8 +158,7 @@ export class ProductMapper
             (i) => i.id === ing.ingredient.id,
           );
           if (!ingredientEntity) {
-            throw new HttpError(
-              404,
+            throw new NotFoundError(
               `Ingredient with id ${ing.ingredient.id} not found`,
             );
           }

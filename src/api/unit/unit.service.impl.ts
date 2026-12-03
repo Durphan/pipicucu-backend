@@ -6,7 +6,7 @@ import { UnitResponseDTO } from '../models/DTO/response/unitResponseDTO';
 import { Unit } from '../models/entity';
 import { IUnitRepository } from './unit.repository';
 import { IUnitService } from './unit.service';
-import { HttpError } from '../../errors/httpError';
+import { NotFoundError, rethrow } from '../../errors/appError';
 import logger from '../../config/logger';
 
 export class UnitService implements IUnitService {
@@ -23,7 +23,7 @@ export class UnitService implements IUnitService {
         error: error.message,
         stack: error.stack,
       });
-      throw new HttpError(500, 'Failed to create unit');
+      rethrow(error, 'Failed to create unit');
     }
   }
 
@@ -32,7 +32,11 @@ export class UnitService implements IUnitService {
   }
 
   async getUnitById(id: number): Promise<UnitResponseDTO | void> {
-    return await this._unitRepository.findById(id);
+    const unit = await this._unitRepository.findById(id);
+    if (!unit) {
+      throw new NotFoundError(`Unit with id ${id} not found`);
+    }
+    return unit;
   }
 
   async updateUnit(
@@ -47,18 +51,26 @@ export class UnitService implements IUnitService {
       if (unitDto.factor !== undefined) {
         unit.factor = unitDto.factor;
       }
-      return await this._unitRepository.update(id, unit);
+      const updatedUnit = await this._unitRepository.update(id, unit);
+      if (!updatedUnit) {
+        throw new NotFoundError(`Unit with id ${id} not found`);
+      }
+      return updatedUnit;
     } catch (error: any) {
       logger.error('Error updating unit', {
         id,
         error: error.message,
         stack: error.stack,
       });
-      throw new HttpError(500, `Failed to update unit with id ${id}`);
+      rethrow(error, 'Failed to update unit');
     }
   }
 
   async deleteUnit(id: number): Promise<UnitResponseDTO | void> {
-    return await this._unitRepository.delete(id);
+    const deletedUnit = await this._unitRepository.delete(id);
+    if (!deletedUnit) {
+      throw new NotFoundError(`Unit with id ${id} not found`);
+    }
+    return deletedUnit;
   }
 }

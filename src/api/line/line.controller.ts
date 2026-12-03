@@ -1,5 +1,6 @@
 import { NextFunction, Request, Response } from 'express';
 import { ILineService } from './line.service';
+import { ValidationError } from '../../errors/appError';
 
 export class LineController {
   constructor(private readonly _lineService: ILineService) {}
@@ -9,7 +10,7 @@ export class LineController {
       const lineId = Number(req.query.lineId);
       const state = Number(req.query.stateId);
       if (isNaN(lineId)) {
-        throw new Error('Invalid line ID');
+        throw new ValidationError('Invalid line ID');
       }
       const updatedLine = await this._lineService.changeStateLine(
         lineId,
@@ -25,7 +26,7 @@ export class LineController {
     try {
       const id = Number(req.params.id);
       if (isNaN(id)) {
-        throw new Error('Invalid line ID');
+        throw new ValidationError('Invalid line ID');
       }
       const line = await this._lineService.findById(id);
       if (!line) {
@@ -42,7 +43,7 @@ export class LineController {
     try {
       const orderId = Number(req.params.orderId);
       if (isNaN(orderId)) {
-        throw new Error('Invalid order ID');
+        throw new ValidationError('Invalid order ID');
       }
       const lines = await this._lineService.getLinesByOrderId(orderId);
       res.status(200).json(lines);
@@ -58,7 +59,7 @@ export class LineController {
       const limit = Number(req.query.limit) || 10;
 
       if (isNaN(stateId)) {
-        throw new Error('Invalid state ID');
+        throw new ValidationError('Invalid state ID');
       }
 
       const linesResponse = await this._lineService.getLinesByState(

@@ -1,42 +1,15 @@
 import { Request, Response, NextFunction } from 'express';
 import { IStockMovementService } from './stockMovement.service';
-import { StockMovementRequestDTO } from '../models/DTO/request/stockMovementRequestDTO';
-import { validate } from 'class-validator';
+import { ValidationError } from '../../errors/appError';
 
 export class StockMovementController {
   constructor(private readonly stockMovementService: IStockMovementService) {}
-
-  async create(req: Request, res: Response, next: NextFunction) {
-    try {
-      const stockMovementRequestDTO = new StockMovementRequestDTO(
-        req.body.ingredientId,
-        req.body.quantity,
-        req.body.unitId,
-        req.body.stockMovementTypeId,
-        req.body.purchaseItemId,
-      );
-      const errors = await validate(stockMovementRequestDTO);
-      if (errors.length > 0) {
-        return res.status(400).json({ message: 'Validation failed', errors });
-      }
-      const stockMovement = await this.stockMovementService.createStockMovement(
-        stockMovementRequestDTO,
-      );
-      if (stockMovement) {
-        res.status(201).json(stockMovement);
-      } else {
-        res.status(500).json({ message: 'Failed to create stock movement' });
-      }
-    } catch (error: any) {
-      next(error);
-    }
-  }
 
   async getById(req: Request, res: Response, next: NextFunction) {
     try {
       const id = Number(req.params.id);
       if (Number.isNaN(id)) {
-        throw new Error('Invalid stock movement ID');
+        throw new ValidationError('Invalid stock movement ID');
       }
       const stockMovement =
         await this.stockMovementService.getStockMovementById(id);

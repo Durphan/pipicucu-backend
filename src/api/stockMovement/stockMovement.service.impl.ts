@@ -5,7 +5,12 @@ import { StockMovementMapper } from '../models/mappers/stockMovementMapper';
 import { IStockMovementRepository } from './stockMovement.repository';
 import { IStockMovementService } from './stockMovement.service';
 import { Line } from '../models/entity';
-import { HttpError } from '../../errors/httpError';
+import {
+  ValidationError,
+  NotFoundError,
+  InternalError,
+  rethrow,
+} from '../../errors/appError';
 import logger from '../../config/logger';
 import { IIngredientService } from '../ingredient/ingredient.service';
 import { IUnitService } from '../unit/unit.service';
@@ -65,22 +70,22 @@ export class StockMovementService implements IStockMovementService {
         requestDTO.ingredientId,
       );
       if (!ingredient) {
-        throw new HttpError(
-          400,
+        throw new ValidationError(
           `Ingredient with id ${requestDTO.ingredientId} not found`,
         );
       }
       const unit = await this._unitService.getUnitById(requestDTO.unitId);
       if (!unit) {
-        throw new HttpError(400, `Unit with id ${requestDTO.unitId} not found`);
+        throw new ValidationError(
+          `Unit with id ${requestDTO.unitId} not found`,
+        );
       }
       if (requestDTO.stockMovementTypeId === 1) {
         ingredient.stock += requestDTO.quantity;
       } else if (requestDTO.stockMovementTypeId === 2) {
         ingredient.stock -= requestDTO.quantity;
       } else {
-        throw new HttpError(
-          400,
+        throw new ValidationError(
           `Invalid stock movement type id ${requestDTO.stockMovementTypeId}`,
         );
       }
@@ -103,8 +108,7 @@ export class StockMovementService implements IStockMovementService {
         stockMovement.id,
       );
       if (!createdStockMovement) {
-        throw new HttpError(
-          500,
+        throw new InternalError(
           'Failed to retrieve created stock movement after saving',
         );
       }
@@ -114,7 +118,7 @@ export class StockMovementService implements IStockMovementService {
         error: error.message,
         stack: error.stack,
       });
-      throw new HttpError(500, 'Failed to create stock movement');
+      rethrow(error, 'Failed to create stock movement');
     }
   }
 
@@ -124,7 +128,7 @@ export class StockMovementService implements IStockMovementService {
     try {
       const stockMovement = await this._stockMovementRepository.findById(id);
       if (!stockMovement) {
-        throw new HttpError(404, `Stock movement with id ${id} not found`);
+        throw new NotFoundError(`StockMovement with id ${id} not found`);
       }
       return new StockMovementResponseDTO(stockMovement);
     } catch (error: any) {

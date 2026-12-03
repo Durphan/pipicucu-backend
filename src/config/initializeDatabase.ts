@@ -14,7 +14,7 @@ export const AppDataSource = new DataSource({
   migrations:
     config.nodeEnv == 'development'
       ? ['src/migrations/*.ts']
-      : ['build/migrations/*.js'],
+      : ['build/src/migrations/*.js'],
   synchronize: config.dbSynchronization,
   logging: false,
 });

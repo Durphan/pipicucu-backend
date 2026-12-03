@@ -51,14 +51,24 @@ describe('ProductService', () => {
       expect(result).toEqual(mockProductResponseDTO);
     });
 
-    it('should propagate error on creation failure', async () => {
-      const error = new Error(`Failed to create product: Database error`);
+    it('should wrap unexpected creation failure with a static message', async () => {
+      const error = new Error(`Database error`);
       mockProductMapper.requestDTOToEntity.mockResolvedValue({});
       mockProductRepository.create.mockRejectedValue(error);
 
       await expect(
         productService.createProduct(mockProductRequestDTO),
-      ).rejects.toThrow(error);
+      ).rejects.toThrow('Failed to create product');
+    });
+  });
+
+  describe('getProductById', () => {
+    it('should throw NotFoundError keeping the repository message', async () => {
+      mockProductRepository.findById.mockResolvedValue(undefined);
+
+      await expect(productService.getProductById(999)).rejects.toThrow(
+        'findById :: Product id 999 not found',
+      );
     });
   });
 

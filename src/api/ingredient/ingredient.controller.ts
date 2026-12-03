@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { IIngredientService } from './ingredient.service';
 import { IngredientRequestDTO } from '../models/DTO/request/ingredientRequestDTO';
+import { ValidationError } from '../../errors/appError';
 
 export class IngredientController {
   constructor(
@@ -21,7 +22,7 @@ export class IngredientController {
     try {
       const id = Number(req.params.id);
       if (isNaN(id)) {
-        throw new Error('Invalid ingredient ID');
+        throw new ValidationError('Invalid ingredient ID');
       }
       const ingredient = await this.ingredientService.getIngredientById(id);
       if (ingredient) {
@@ -53,7 +54,7 @@ export class IngredientController {
     try {
       const id = Number(req.params.id);
       if (isNaN(id)) {
-        throw new Error('Invalid ingredient ID');
+        throw new ValidationError('Invalid ingredient ID');
       }
       const ingredientRequestDTO = req.body as unknown as IngredientRequestDTO;
       const updatedIngredient = await this.ingredientService.updateIngredient(

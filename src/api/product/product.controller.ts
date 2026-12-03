@@ -105,8 +105,8 @@ export class ProductController {
    */
   async getAllCustomProducts(req: Request, res: Response, next: NextFunction) {
     try {
-      const page = Number(req.params.page) || 1;
-      const limit = Number(req.params.limit) || 10;
+      const page = Number(req.query.page) || 1;
+      const limit = Number(req.query.limit) || 10;
       const products = await this._productService.getAllCustomProducts(
         page,
         limit,

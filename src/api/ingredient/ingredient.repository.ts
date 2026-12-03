@@ -3,7 +3,7 @@ import { Ingredient, Unit } from '../models/entity';
 import { IngredientSearchResponseDTO } from '../models/DTO/response/ingredientSearchResponseDTO';
 import { IngredientMapper } from '../models/mappers/ingredientMapper';
 import { IngredientResponseDTO } from '../models/DTO/response/ingredientResponseDTO';
-import { HttpError } from '../../errors/httpError';
+import { InternalError } from '../../errors/appError';
 
 export interface IIngredientRepository {
   searchIngredient(
@@ -48,10 +48,7 @@ export class IngredientRepository implements IIngredientRepository {
       );
     } catch (error: any) {
       console.error('Error fetching all ingredients:', error);
-      throw new HttpError(
-        error.status || 500,
-        error.message || 'Internal Server Error',
-      );
+      throw new InternalError('Internal Server Error');
     }
   }
 
@@ -63,15 +60,12 @@ export class IngredientRepository implements IIngredientRepository {
         .where('ingredient.id = :id', { id })
         .getOne();
       if (!ingredient) {
-        throw new HttpError(404, `Ingredient with id ${id} not found`);
+        return;
       }
       return this._ingredientMapper.toResponseDTO(ingredient);
     } catch (error: any) {
       console.error(`Error fetching ingredient with id ${id}:`, error);
-      throw new HttpError(
-        error.status || 500,
-        error.message || `Could not fetch ingredient with id ${id}`,
-      );
+      throw new InternalError(`Could not fetch ingredient`);
     }
   }
 
@@ -84,15 +78,12 @@ export class IngredientRepository implements IIngredientRepository {
         .where('ingredient.id = :id', { id: ingredient.id })
         .getOne();
       if (!createdIngredient) {
-        throw new HttpError(500, 'Failed to retrieve the created ingredient');
+        throw new InternalError('Failed to retrieve the created ingredient');
       }
       return this._ingredientMapper.toResponseDTO(createdIngredient);
     } catch (error: any) {
       console.error('Error creating ingredient:', error);
-      throw new HttpError(
-        error.status || 500,
-        error.message || 'Could not create ingredient',
-      );
+      throw new InternalError('Could not create ingredient');
     }
   }
 
@@ -106,7 +97,7 @@ export class IngredientRepository implements IIngredientRepository {
         ingredient,
       );
       if (existingIngredient.affected === 0) {
-        throw new Error(`Ingredient with id ${id} not found`);
+        return;
       }
       const updatedIngredient = await this._dbIngredientRepository
         .createQueryBuilder('ingredient')
@@ -114,15 +105,12 @@ export class IngredientRepository implements IIngredientRepository {
         .where('ingredient.id = :id', { id })
         .getOne();
       if (!updatedIngredient) {
-        throw new HttpError(404, `Ingredient with id ${id} not found`);
+        return;
       }
       return this._ingredientMapper.toResponseDTO(updatedIngredient);
     } catch (error: any) {
       console.error(`Error updating ingredient with id ${id}:`, error);
-      throw new HttpError(
-        error.status || 500,
-        error.message || `Could not update ingredient with id ${id}`,
-      );
+      throw new InternalError(`Could not update ingredient`);
     }
   }
 
@@ -136,15 +124,11 @@ export class IngredientRepository implements IIngredientRepository {
       if (existingIngredient) {
         await this._dbIngredientRepository.delete(id);
         return this._ingredientMapper.toResponseDTO(existingIngredient);
-      } else {
-        throw new HttpError(404, `Ingredient with id ${id} not found`);
       }
+      return;
     } catch (error: any) {
       console.error(`Error deleting ingredient with id ${id}:`, error);
-      throw new HttpError(
-        error.status || 500,
-        error.message || `Could not delete ingredient with id ${id}`,
-      );
+      throw new InternalError(`Could not delete ingredient`);
     }
   }
 
@@ -154,10 +138,7 @@ export class IngredientRepository implements IIngredientRepository {
       return units;
     } catch (error: any) {
       console.error('Error fetching all units:', error);
-      throw new HttpError(
-        error.status || 500,
-        error.message || 'Internal Server Error',
-      );
+      throw new InternalError('Internal Server Error');
     }
   }
 }

@@ -9,6 +9,7 @@ import { IIngredientService } from '../ingredient/ingredient.service';
 import { IPurchaseValidator } from './purchase.validator';
 import { IPurchaseItemFactory } from './purchase.item.factory';
 import { IStockMovementHandler } from './stock.movement.handler';
+import { ValidationError, NotFoundError } from '../../errors/appError';
 
 export interface IPurchaseStrategy {
   execute(
@@ -78,10 +79,10 @@ export class UpdatePurchaseStrategy extends BasePurchaseStrategy {
     id: number,
   ): Promise<PurchaseResponseDTO> {
     if (!dto.providerId) {
-      throw new Error('providerId is required');
+      throw new ValidationError('providerId is required');
     }
     if (!dto.purchaseItems || dto.purchaseItems.length === 0) {
-      throw new Error('Purchase must have at least one item');
+      throw new ValidationError('Purchase must have at least one item');
     }
     const { units, ingredients } = await this.loadCommonData();
 
@@ -121,7 +122,7 @@ export class UpdatePurchaseStrategy extends BasePurchaseStrategy {
     purchaseEntity.purchaseItems = updatedItems;
     const result = await this._repository.update(id, purchaseEntity);
     if (!result) {
-      throw new Error(`Purchase with id ${id} not found`);
+      throw new NotFoundError(`Purchase with id ${id} not found`);
     }
     return result;
   }

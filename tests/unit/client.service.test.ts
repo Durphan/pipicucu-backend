@@ -37,6 +37,16 @@ describe('ClientService', () => {
     );
   });
 
+  describe('getClientById', () => {
+    it('should throw NotFoundError when the client does not exist', async () => {
+      mockClientRepository.getById.mockResolvedValue(undefined);
+
+      await expect(clientService.getClientById(999)).rejects.toThrow(
+        'Client with id 999 not found',
+      );
+    });
+  });
+
   describe('createClient', () => {
     it('should create a client successfully', async () => {
       mockClientMapper.createClientFromRequestDTO.mockReturnValue(
@@ -68,6 +78,4 @@ describe('ClientService', () => {
       ).rejects.toThrow(error);
     });
   });
-
-  // Add more test cases for other methods
 });

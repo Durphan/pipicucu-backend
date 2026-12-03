@@ -2,7 +2,7 @@ import { Repository } from 'typeorm';
 import { Unit } from '../models/entity';
 import { UnitResponseDTO } from '../models/DTO/response/unitResponseDTO';
 import { UnitMapper } from '../models/mappers/unitMapper';
-import { HttpError } from '../../errors/httpError';
+import { InternalError } from '../../errors/appError';
 import logger from '../../config/logger';
 
 export interface IUnitRepository {
@@ -25,7 +25,7 @@ export class UnitRepository implements IUnitRepository {
       return units.map(unit => this._unitMapper.toResponseDTO(unit));
     } catch (error: any) {
       logger.error('Error fetching all units', { error: error.message, stack: error.stack });
-      throw new HttpError(500, 'Failed to fetch units');
+      throw new InternalError('Failed to fetch units');
     }
   }
 
@@ -34,15 +34,11 @@ export class UnitRepository implements IUnitRepository {
       const unit = await this._dbUnitRepository.findOneBy({ id });
       if (unit) {
         return this._unitMapper.toResponseDTO(unit);
-      } else {
-        throw new HttpError(404, `Unit with id ${id} not found`);
       }
+      return;
     } catch (error: any) {
       logger.error('Error fetching unit by ID', { id, error: error.message, stack: error.stack });
-      throw new HttpError(
-        error.status || 500,
-        error.message || 'Failed to fetch unit',
-      );
+      throw new InternalError('Failed to fetch unit');
     }
   }
 
@@ -52,10 +48,7 @@ export class UnitRepository implements IUnitRepository {
       return this._unitMapper.toResponseDTO(savedUnit);
     } catch (error: any) {
       logger.error('Error creating unit', { error: error.message, stack: error.stack });
-      throw new HttpError(
-        error.status || 500,
-        error.message || 'Failed to create unit',
-      );
+      throw new InternalError('Failed to create unit');
     }
   }
 
@@ -63,7 +56,7 @@ export class UnitRepository implements IUnitRepository {
     try {
       const existingUnit = await this._dbUnitRepository.update(id, unit);
       if (existingUnit.affected === 0) {
-        throw new HttpError(404, `Unit with id ${id} not found`);
+        return;
       }
       const updatedUnit = await this._dbUnitRepository.findOneBy({ id });
       if (updatedUnit) {
@@ -71,10 +64,7 @@ export class UnitRepository implements IUnitRepository {
       }
     } catch (error: any) {
       logger.error('Error updating unit', { id, error: error.message, stack: error.stack });
-      throw new HttpError(
-        error.status || 500,
-        error.message || `Failed to update unit with id ${id}`,
-      );
+      throw new InternalError(`Failed to update unit`);
     }
   }
 
@@ -84,15 +74,11 @@ export class UnitRepository implements IUnitRepository {
       if (unit) {
         await this._dbUnitRepository.delete(id);
         return this._unitMapper.toResponseDTO(unit);
-      } else {
-        throw new HttpError(404, `Unit with id ${id} not found`);
       }
+      return;
     } catch (error: any) {
       logger.error('Error deleting unit', { id, error: error.message, stack: error.stack });
-      throw new HttpError(
-        error.status || 500,
-        error.message || `Failed to delete unit with id ${id}`,
-      );
+      throw new InternalError(`Failed to delete unit`);
     }
   }
 }

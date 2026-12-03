@@ -5,7 +5,11 @@ import { OrderResponseDTO } from '../DTO/response/orderResponseDTO';
 import { OrderRequestDTO } from '../DTO/request/orderRequestDTO';
 import { ComandaResponseDTO } from '../DTO/response/comandaResponseDTO';
 import { PreparationResponseDTO } from '../DTO/response/preparationResponseDTO';
-import { HttpError } from '../../../errors/httpError';
+import {
+  ValidationError,
+  NotFoundError,
+  InternalError,
+} from '../../../errors/appError';
 
 export class OrderMapper {
   constructor(
@@ -57,11 +61,10 @@ export class OrderMapper {
         ],
       });
       if (!products || products.length === 0) {
-        throw new HttpError(404, 'No products found');
+        throw new NotFoundError('No products found');
       }
       if (!client) {
-        throw new HttpError(
-          404,
+        throw new NotFoundError(
           `Client with id ${orderRequest.client} not found`,
         );
       }
@@ -76,14 +79,12 @@ export class OrderMapper {
           (p) => String(p.id) === String(line.product.id),
         );
         if (!product) {
-          throw new HttpError(
-            404,
+          throw new NotFoundError(
             `Product with id ${line.product.id} not found`,
           );
         }
         if (line.quantity <= 0) {
-          throw new HttpError(
-            400,
+          throw new ValidationError(
             `Quantity for product id ${line.product.id} must be greater than 0`,
           );
         }
@@ -99,7 +100,7 @@ export class OrderMapper {
         id: 1,
       });
       if (!state) {
-        throw new HttpError(404, `State with id 1 not found`);
+        throw new NotFoundError(`State with id 1 not found`);
       }
       order.state = state;
       order.createdAt = new Date();
@@ -110,8 +111,7 @@ export class OrderMapper {
             (p) => String(p.id) === String(line.product.id),
           );
           if (!product) {
-            throw new HttpError(
-              404,
+            throw new NotFoundError(
               `Product with id ${line.product.id} not found`,
             );
           }
@@ -165,7 +165,7 @@ export class OrderMapper {
       return new PreparationResponseDTO(orders, total, page, limit);
     } catch (error: any) {
       console.error('Error creating preparation response DTO:', error);
-      throw new HttpError(500, 'Failed to create preparation response DTO');
+      throw new InternalError('Failed to create preparation response DTO');
     }
   }
 

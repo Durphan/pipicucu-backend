@@ -14,5 +14,5 @@ RUN mkdir -p logs && chmod 755 logs
 
 RUN chmod +x entrypoint.sh
 
-EXPOSE 3001
+EXPOSE 9091
 CMD ["sh", "./entrypoint.sh"]
