@@ -64,7 +64,6 @@ export class OrderService implements IOrderService {
       throw new NotFoundError(`Order id ${id} not found`);
     }
 
-
     const { updatedLines, deletedLines } = await this._compareAndUpdateLines(
       existingOrder,
       orderRequest.lines.map((line) => ({
@@ -73,7 +72,6 @@ export class OrderService implements IOrderService {
       })),
       id,
     );
-
 
     if (deletedLines.length > 0) {
       await this._lineService.deleteLines(deletedLines);
@@ -95,7 +93,6 @@ export class OrderService implements IOrderService {
       line.order = updatedOrder;
     }
 
-    // Update order with new totals and lines
     const orderUpdate = {
       subTotal: Number(recalculatedTotals.subTotal),
       total: Number(recalculatedTotals.total),
@@ -320,7 +317,7 @@ export class OrderService implements IOrderService {
     const line = new Line();
     line.productId = newLineData.product.id;
     line.quantity = Number(newLineData.quantity);
-    line.orderId = orderId; // Set the orderId
+    line.orderId = orderId;
 
     const product = await this._productService.getProductById(
       newLineData.product.id,

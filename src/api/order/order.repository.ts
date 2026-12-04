@@ -8,7 +8,7 @@ import {
   KitchenOrderResponseDTO,
   KitchenOrderItemDTO,
 } from '../models/DTO/response/kitchenOrderResponseDTO';
-import { HttpError } from '../../errors/httpError';
+import { InternalError, NotFoundError} from '../../errors/appError';
 
 export interface IOrderRepository {
   create(order: Partial<Order>): Promise<OrderResponseDTO>;
@@ -25,13 +25,19 @@ export interface IOrderRepository {
     limit?: number,
   ): Promise<OrderSearchResponseDTO>;
 
-  getById(id: number): Promise<OrderResponseDTO>;
+  getById(id: number): Promise<OrderResponseDTO | void>;
 
-  update(id: number, newOrder: Partial<Order>): Promise<OrderResponseDTO>;
+  update(
+    id: number,
+    newOrder: Partial<Order>,
+  ): Promise<OrderResponseDTO | void>;
 
-  delete(id: number): Promise<OrderResponseDTO>;
+  delete(id: number): Promise<OrderResponseDTO | void>;
 
-  changeStateOrder(orderId: number, stateId: number): Promise<OrderResponseDTO>;
+  changeStateOrder(
+    orderId: number,
+    stateId: number,
+  ): Promise<OrderResponseDTO | void>;
 
   getComanda(page?: number, limit?: number): Promise<ComandaResponseDTO>;
 
@@ -57,10 +63,7 @@ export class OrderRepository implements IOrderRepository {
       return this._orderMapper.orderToOrderResponseDTO(createdOrder);
     } catch (error: any) {
       console.error('Error creating order:', error);
-      throw new HttpError(
-        error.status || 500,
-        error.message || 'could not create order',
-      );
+      throw new InternalError('Could not create order');
     }
   }
 
@@ -86,10 +89,7 @@ export class OrderRepository implements IOrderRepository {
       );
     } catch (error: any) {
       console.error('Error fetching orders by client name: ', error.message);
-      throw new HttpError(
-        error.status || 500,
-        error.message || 'could not fetch orders by client name',
-      );
+      throw new InternalError('Could not fetch orders by client name');
     }
   }
 
@@ -104,7 +104,7 @@ export class OrderRepository implements IOrderRepository {
         .where('state.id = :id', { id: stateId })
         .getOne();
       if (!state) {
-        throw new HttpError(404, `State with id ${stateId} not found`);
+        throw new NotFoundError(`State with id ${stateId} not found`);
       }
       const orders = await this._dbOrderRepository
         .createQueryBuilder('order')
@@ -122,14 +122,11 @@ export class OrderRepository implements IOrderRepository {
       );
     } catch (error: any) {
       console.error('Error fetching orders by state: ', error);
-      throw new HttpError(
-        error.status || 500,
-        error.message || 'could not fetch orders by state',
-      );
+      throw new InternalError('Could not fetch orders by state');
     }
   }
 
-  async getById(id: number): Promise<OrderResponseDTO> {
+  async getById(id: number): Promise<OrderResponseDTO | void> {
     try {
       const order = await this._dbOrderRepository
         .createQueryBuilder('order')
@@ -141,21 +138,18 @@ export class OrderRepository implements IOrderRepository {
         .where('order.id = :id', { id })
         .getOne();
 
-      if (!order) throw new HttpError(404, `Order id ${id} not found`);
+      if (!order) return;
       return this._orderMapper.orderToOrderResponseDTO(order);
     } catch (error: any) {
       console.error('Error fetching order by ID: ', error);
-      throw new HttpError(
-        error.status || 500,
-        error.message || 'could not fetch order by ID',
-      );
+      throw new InternalError('Could not fetch order by ID');
     }
   }
 
   async changeStateOrder(
     orderId: number,
     stateId: number,
-  ): Promise<OrderResponseDTO> {
+  ): Promise<OrderResponseDTO | void> {
     try {
       const order = await this._dbOrderRepository
         .createQueryBuilder('order')
@@ -167,21 +161,20 @@ export class OrderRepository implements IOrderRepository {
         .where('order.id = :id', { id: orderId })
         .getOne();
       if (!order) {
-        throw new HttpError(404, `Order with id ${orderId} not found`);
+        return;
       }
       const state = await this._dbStateRepository.findOne({
         where: { id: stateId },
       });
       if (!state) {
-        throw new HttpError(404, `State with id ${stateId} not found`);
+        throw new NotFoundError(`State with id ${stateId} not found`);
       }
       order.state = state;
       const transitionType = await this._dbTransitionTypeRepository.findOne({
         where: { id: 1 },
       });
       if (!transitionType) {
-        throw new HttpError(
-          404,
+        throw new NotFoundError(
           'Transition type "Order State Transition" not found',
         );
       }
@@ -201,10 +194,7 @@ export class OrderRepository implements IOrderRepository {
       return this._orderMapper.orderToOrderResponseDTO(order);
     } catch (error: any) {
       console.error('Error changing order state: ', error);
-      throw new HttpError(
-        error.status || 500,
-        error.message || 'could not change order state',
-      );
+      throw new InternalError('Could not change order state');
     }
   }
 
@@ -276,7 +266,6 @@ export class OrderRepository implements IOrderRepository {
         offset,
       ]);
 
-      // Get total count for pagination
       const countQuery = `
         WITH recipe_cte AS (
           SELECT r.id AS "recipeId"
@@ -310,10 +299,7 @@ export class OrderRepository implements IOrderRepository {
       );
     } catch (error: any) {
       console.error('Error fetching comanda: ', error);
-      throw new HttpError(
-        error.status || 500,
-        error.message || 'could not fetch comanda',
-      );
+      throw new InternalError('Could not fetch comanda');
     }
   }
 
@@ -401,39 +387,33 @@ export class OrderRepository implements IOrderRepository {
       return new KitchenOrderResponseDTO(items, total, page, limit);
     } catch (error: any) {
       console.error('Error fetching kitchen orders:', error.message);
-      throw new HttpError(
-        error.status || 500,
-        error.message || 'Could not fetch kitchen orders',
-      );
+      throw new InternalError('Could not fetch kitchen orders');
     }
   }
 
   async update(
     id: number,
     newOrder: Partial<Order>,
-  ): Promise<OrderResponseDTO> {
+  ): Promise<OrderResponseDTO | void> {
     try {
       newOrder.id = id;
       await this._dbOrderRepository.save(newOrder);
       return await this.getById(id);
     } catch (error: any) {
       console.error('Error updating order: ', error);
-      throw new HttpError(error.status, error.message);
+      throw new InternalError('Failed to update order');
     }
   }
 
-  async delete(id: number): Promise<OrderResponseDTO> {
+  async delete(id: number): Promise<OrderResponseDTO | void> {
     try {
       const order = await this.getById(id);
-      if (!order) throw new Error(`Order with id ${id} not found`);
+      if (!order) return;
       await this._dbOrderRepository.delete(id);
       return order;
     } catch (error: any) {
       console.error('Error deleting order: ', error);
-      throw new HttpError(
-        error.status || 500,
-        error.message || 'could not delete order',
-      );
+      throw new InternalError('Could not delete order');
     }
   }
 }
