@@ -40,7 +40,6 @@
     "install": "^0.13.0",
     "jest": "^30.2.0",
     "nodemon": "^3.1.10",
-    "npm": "^11.3.0",
     "prettier": "^3.5.3",
     "ts-jest": "^29.4.4",
     "ts-node": "^10.9.2",
@@ -82,5 +81,18 @@
   "allowScripts": {
     "@scarf/scarf@1.4.0": true,
     "@parcel/watcher@2.6.0": true
+  },
+  "overrides": {
+    "glob": "^14.0.7",
+    "test-exclude": {
+      "glob": "^7.2.3",
+      "minimatch": "^11.0.10"
+    },
+    "swagger-jsdoc": {
+      "glob": "^7.1.6"
+    },
+    "nodemon": {
+      "minimatch": "^11.0.10"
+    }
   }
 }
