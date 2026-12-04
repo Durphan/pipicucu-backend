@@ -3,7 +3,7 @@ import { Provider } from '../models/entity/provider';
 import { ProviderSearchResponseDTO } from '../models/DTO/response/providerSearchResponseDTO';
 import { ProviderMapper } from '../models/mappers/providerMapper';
 import { ProviderResponseDTO } from '../models/DTO/response/providerResponseDTO';
-import { HttpError } from '../../errors/httpError';
+import { InternalError } from '../../errors/appError';
 
 export interface IProviderRepository {
   searchProvider(
@@ -18,6 +18,7 @@ export interface IProviderRepository {
     id: number,
     provider: Provider,
   ): Promise<ProviderResponseDTO | void>;
+  hasPurchases(id: number): Promise<boolean>;
   delete(id: number): Promise<ProviderResponseDTO | void>;
 }
 
@@ -51,10 +52,7 @@ export class ProviderRepository implements IProviderRepository {
       );
     } catch (error: any) {
       console.error('Error fetching all providers:', error);
-      throw new HttpError(
-        error.status || 500,
-        error.message || 'Internal Server Error',
-      );
+      throw new InternalError('Internal Server Error');
     }
   }
 
@@ -62,15 +60,12 @@ export class ProviderRepository implements IProviderRepository {
     try {
       const provider = await this._dbProviderRepository.findOneBy({ id });
       if (!provider) {
-        throw new HttpError(404, `Provider with id ${id} not found`);
+        return;
       }
       return this._providerMapper.toResponseDTO(provider);
     } catch (error: any) {
       console.error(`Error fetching provider with id ${id}:`, error);
-      throw new HttpError(
-        error.status || 500,
-        error.message || `Could not fetch provider with id ${id}`,
-      );
+      throw new InternalError(`Could not fetch provider`);
     }
   }
 
@@ -81,10 +76,7 @@ export class ProviderRepository implements IProviderRepository {
       return this._providerMapper.toResponseDTO(createdProvider);
     } catch (error: any) {
       console.error('Error creating provider:', error);
-      throw new HttpError(
-        error.status || 500,
-        error.message || 'Could not create provider',
-      );
+      throw new InternalError('Could not create provider');
     }
   }
 
@@ -98,53 +90,50 @@ export class ProviderRepository implements IProviderRepository {
         provider,
       );
       if (existingProvider.affected === 0) {
-        throw new Error(`Provider with id ${id} not found`);
+        return;
       }
       const updatedProvider = await this._dbProviderRepository
         .createQueryBuilder('provider')
         .where('provider.id = :id', { id })
         .getOne();
       if (!updatedProvider) {
-        throw new HttpError(404, `Provider with id ${id} not found`);
+        return;
       }
       return this._providerMapper.toResponseDTO(updatedProvider);
     } catch (error: any) {
       console.error(`Error updating provider with id ${id}:`, error);
-      throw new HttpError(
-        error.status || 500,
-        error.message || `Could not update provider with id ${id}`,
-      );
+      throw new InternalError(`Could not update provider`);
+    }
+  }
+
+  async hasPurchases(id: number): Promise<boolean> {
+    try {
+      const count = await this._dbProviderRepository
+        .createQueryBuilder('provider')
+        .leftJoin('provider.purchases', 'purchase')
+        .where('provider.id = :id', { id })
+        .andWhere('purchase.id IS NOT NULL')
+        .getCount();
+      return count > 0;
+    } catch (error: any) {
+      console.error(`Error checking purchases for provider with id ${id}:`, error);
+      throw new InternalError('Could not check provider purchases');
     }
   }
 
   async delete(id: number): Promise<ProviderResponseDTO | void> {
     try {
-      // Check if provider has purchases
-      const hasPurchases = await this._dbProviderRepository
-        .createQueryBuilder('provider')
-        .leftJoin('provider.purchases', 'purchase')
-        .where('provider.id = :id', { id })
-        .andWhere('purchase.id IS NOT NULL')
-        .getCount() > 0;
-      if (hasPurchases) {
-        throw new HttpError(400, 'Cannot delete provider with existing purchases');
-      }
-
       const existingProvider = await this._dbProviderRepository.findOneBy({
         id,
       });
       if (existingProvider) {
         await this._dbProviderRepository.delete(id);
         return this._providerMapper.toResponseDTO(existingProvider);
-      } else {
-        throw new HttpError(404, `Provider with id ${id} not found`);
       }
+      return;
     } catch (error: any) {
       console.error(`Error deleting provider with id ${id}:`, error);
-      throw new HttpError(
-        error.status || 500,
-        error.message || `Could not delete provider with id ${id}`,
-      );
+      throw new InternalError(`Could not delete provider`);
     }
   }
 }
