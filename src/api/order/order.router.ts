@@ -8,13 +8,6 @@ export const orderRouter = (controller = orderController): Router => {
 
   /**
    * @swagger
-   * tags:
-   *   name: Orders
-   *   description: Order management endpoints
-   */
-
-  /**
-   * @swagger
    * /api/orders/reception:
    *   post:
    *     summary: Create a new order
@@ -139,11 +132,17 @@ export const orderRouter = (controller = orderController): Router => {
    *                       totalPrice:
    *                         type: number
    *                         example: 25.98
-   *       400:
-   *         $ref: '#/components/responses/ValidationError'
-   *       500:
-   *         $ref: '#/components/responses/ErrorResponse'
-   */
+    *       400:
+    *         description: Validation error
+    *         content:
+    *           application/json:
+    *             schema:
+    *               $ref: '#/components/schemas/ErrorResponse'
+    *       404:
+    *         $ref: '#/components/responses/NotFoundError'
+    *       500:
+    *         $ref: '#/components/responses/ErrorResponse'
+    */
   router.post(`${PATH}/reception`, (req, res, next) =>
     controller.create(req, res, next),
   );
@@ -440,13 +439,17 @@ export const orderRouter = (controller = orderController): Router => {
    *                       totalPrice:
    *                         type: number
    *                         example: 25.98
-   *       404:
-   *         $ref: '#/components/responses/NotFoundError'
-   *       400:
-   *         $ref: '#/components/responses/ValidationError'
-   *       500:
-   *         $ref: '#/components/responses/ErrorResponse'
-   */
+    *       404:
+    *         $ref: '#/components/responses/NotFoundError'
+    *       400:
+    *         description: Validation error
+    *         content:
+    *           application/json:
+    *             schema:
+    *               $ref: '#/components/schemas/ErrorResponse'
+    *       500:
+    *         $ref: '#/components/responses/ErrorResponse'
+    */
   router.patch(`${PATH}/reception/:id`, (req, res, next) =>
     controller.update(req, res, next),
   );
@@ -464,14 +467,18 @@ export const orderRouter = (controller = orderController): Router => {
    *         schema:
    *           type: integer
    *         description: Order ID
-   *     responses:
-   *       204:
-   *         description: Order deleted successfully
-   *       404:
-   *         $ref: '#/components/responses/NotFoundError'
-   *       500:
-   *         $ref: '#/components/responses/ErrorResponse'
-   */
+    *     responses:
+    *       200:
+    *         description: Order deleted successfully
+    *         content:
+    *           application/json:
+    *             schema:
+    *               $ref: '#/components/schemas/OrderResponse'
+    *       404:
+    *         $ref: '#/components/responses/NotFoundError'
+    *       500:
+    *         $ref: '#/components/responses/ErrorResponse'
+    */
   router.delete(`${PATH}/reception/:id`, (req, res, next) =>
     controller.delete(req, res, next),
   );
@@ -482,12 +489,12 @@ export const orderRouter = (controller = orderController): Router => {
    *   get:
    *     summary: Get orders by client name
    *     tags: [Orders]
-   *     parameters:
-   *       - in: query
-   *         name: clientName
-   *         schema:
-   *           type: string
-   *         description: Client name to search
+    *     parameters:
+    *       - in: query
+    *         name: search
+    *         schema:
+    *           type: string
+    *         description: Client name to search
    *       - in: query
    *         name: page
    *         schema:
@@ -663,11 +670,19 @@ export const orderRouter = (controller = orderController): Router => {
    *                             totalPrice:
    *                               type: number
    *                               example: 25.98
-   *                 pagination:
-   *                   $ref: '#/components/schemas/Pagination'
-   *       500:
-   *         $ref: '#/components/responses/ErrorResponse'
-   */
+    *                 pagination:
+    *                   $ref: '#/components/schemas/Pagination'
+    *       400:
+    *         description: Invalid page or limit
+    *         content:
+    *           application/json:
+    *             schema:
+    *               $ref: '#/components/schemas/ErrorResponse'
+    *       404:
+    *         $ref: '#/components/responses/NotFoundError'
+    *       500:
+    *         $ref: '#/components/responses/ErrorResponse'
+    */
   router.get(`${PATH}/state`, (req, res, next) =>
     controller.getOrdersByState(req, res, next),
   );
@@ -765,13 +780,17 @@ export const orderRouter = (controller = orderController): Router => {
    *                       totalPrice:
    *                         type: number
    *                         example: 25.98
-   *       404:
-   *         $ref: '#/components/responses/NotFoundError'
-   *       400:
-   *         $ref: '#/components/responses/ValidationError'
-   *       500:
-   *         $ref: '#/components/responses/ErrorResponse'
-   */
+    *       404:
+    *         $ref: '#/components/responses/NotFoundError'
+    *       400:
+    *         description: Validation error
+    *         content:
+    *           application/json:
+    *             schema:
+    *               $ref: '#/components/schemas/ErrorResponse'
+    *       500:
+    *         $ref: '#/components/responses/ErrorResponse'
+    */
   router.patch(`${PATH}/state`, (req, res, next) =>
     controller.changeStateOrder(req, res, next),
   );

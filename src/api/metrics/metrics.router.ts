@@ -8,13 +8,6 @@ export const metricsRouter = (controller: MetricsController): Router => {
 
   /**
    * @swagger
-   * tags:
-   *   name: Metrics
-   *   description: Business metrics endpoints
-   */
-
-  /**
-   * @swagger
    * /api/metrics/orders-by-day:
    *   get:
    *     summary: Get orders count by day
@@ -52,7 +45,11 @@ export const metricsRouter = (controller: MetricsController): Router => {
    *                     type: integer
    *                     example: 25
    *       400:
-   *         $ref: '#/components/responses/ValidationError'
+   *         description: Validation error
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/ErrorResponse'
    *       500:
    *         $ref: '#/components/responses/ErrorResponse'
    */
@@ -99,7 +96,11 @@ export const metricsRouter = (controller: MetricsController): Router => {
    *                     type: integer
    *                     example: 45
    *       400:
-   *         $ref: '#/components/responses/ValidationError'
+   *         description: Validation error
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/ErrorResponse'
    *       500:
    *         $ref: '#/components/responses/ErrorResponse'
    */
@@ -147,7 +148,11 @@ export const metricsRouter = (controller: MetricsController): Router => {
    *                     format: float
    *                     example: 1250.50
    *       400:
-   *         $ref: '#/components/responses/ValidationError'
+   *         description: Validation error
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/ErrorResponse'
    *       500:
    *         $ref: '#/components/responses/ErrorResponse'
    */
@@ -195,7 +200,11 @@ export const metricsRouter = (controller: MetricsController): Router => {
    *                     format: float
    *                     example: 750.25
    *       400:
-   *         $ref: '#/components/responses/ValidationError'
+   *         description: Validation error
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/ErrorResponse'
    *       500:
    *         $ref: '#/components/responses/ErrorResponse'
    */
@@ -243,7 +252,11 @@ export const metricsRouter = (controller: MetricsController): Router => {
    *                     format: float
    *                     example: 25.50
    *       400:
-   *         $ref: '#/components/responses/ValidationError'
+   *         description: Validation error
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/ErrorResponse'
    *       500:
    *         $ref: '#/components/responses/ErrorResponse'
    */
@@ -291,7 +304,11 @@ export const metricsRouter = (controller: MetricsController): Router => {
    *                     format: float
    *                     example: 150.75
    *       400:
-   *         $ref: '#/components/responses/ValidationError'
+   *         description: Validation error
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/ErrorResponse'
    *       500:
    *         $ref: '#/components/responses/ErrorResponse'
    */
@@ -411,7 +428,11 @@ export const metricsRouter = (controller: MetricsController): Router => {
    *                     format: float
    *                     example: 15.5
    *       400:
-   *         $ref: '#/components/responses/ValidationError'
+   *         description: Validation error
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/ErrorResponse'
    *       500:
    *         $ref: '#/components/responses/ErrorResponse'
    */

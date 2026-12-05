@@ -8,13 +8,6 @@ export const providerRouter = (controller = providerController): Router => {
 
   /**
    * @swagger
-   * tags:
-   *   name: Providers
-   *   description: Provider management endpoints
-   */
-
-  /**
-   * @swagger
    * /api/provider:
    *   post:
    *     summary: Create a new provider
@@ -29,17 +22,15 @@ export const providerRouter = (controller = providerController): Router => {
    *             name: "ABC Supplies"
    *             description: "Provider of office supplies"
    *     responses:
-   *       201:
-   *         description: Provider created successfully
-   *         content:
-   *           application/json:
-   *             schema:
-   *               $ref: '#/components/schemas/ProviderResponse'
-   *       400:
-   *         $ref: '#/components/responses/ValidationError'
-   *       500:
-   *         $ref: '#/components/responses/ErrorResponse'
-   */
+    *       201:
+    *         description: Provider created successfully
+    *         content:
+    *           application/json:
+    *             schema:
+    *               $ref: '#/components/schemas/ProviderResponse'
+    *       500:
+    *         $ref: '#/components/responses/ErrorResponse'
+    */
   router.post(`${PATH}`, (req, res, next) => controller.create(req, res, next));
 
   /**
@@ -97,13 +88,17 @@ export const providerRouter = (controller = providerController): Router => {
    *           application/json:
    *             schema:
    *               $ref: '#/components/schemas/ProviderResponse'
-   *       404:
-   *         $ref: '#/components/responses/NotFoundError'
-   *       400:
-   *         $ref: '#/components/responses/ValidationError'
-   *       500:
-   *         $ref: '#/components/responses/ErrorResponse'
-   */
+    *       404:
+    *         $ref: '#/components/responses/NotFoundError'
+    *       400:
+    *         description: Invalid provider ID
+    *         content:
+    *           application/json:
+    *             schema:
+    *               $ref: '#/components/schemas/ErrorResponse'
+    *       500:
+    *         $ref: '#/components/responses/ErrorResponse'
+    */
   router.patch(`${PATH}/:id`, (req, res, next) =>
     controller.update(req, res, next),
   );

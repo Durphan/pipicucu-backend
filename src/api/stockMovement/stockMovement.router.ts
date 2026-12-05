@@ -56,11 +56,15 @@ export const stockMovementRouter = (
    *                   purchaseItemId: null
    *                   createdAt: "2023-01-01T00:00:00Z"
    *                   updatedAt: "2023-01-01T00:00:00Z"
-   *       400:
-   *         $ref: '#/components/responses/ValidationError'
-   *       500:
-   *         $ref: '#/components/responses/ErrorResponse'
-   */
+    *       400:
+    *         description: Validation error
+    *         content:
+    *           application/json:
+    *             schema:
+    *               $ref: '#/components/schemas/ErrorResponse'
+    *       500:
+    *         $ref: '#/components/responses/ErrorResponse'
+    */
   router.get(`${PATH}`, (req, res, next) => controller.getAll(req, res, next));
 
   /**

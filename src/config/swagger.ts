@@ -13,16 +13,31 @@ const options = {
     servers: [
       {
         url: 'http://localhost:9091',
-        description: 'Development server',
+        description: 'Local / Docker Compose',
+      },
+      ...(config.prodUrl && config.prodUrl !== 'Production URL not set'
+        ? [{ url: config.prodUrl, description: 'Production' }]
+        : []),
+    ],
+    tags: [
+      { name: 'Categories', description: 'Category management endpoints' },
+      { name: 'Clients', description: 'Client management endpoints' },
+      { name: 'Ingredients', description: 'Ingredient management endpoints' },
+      { name: 'Metrics', description: 'Metrics endpoints' },
+      { name: 'Orders', description: 'Order management endpoints' },
+      { name: 'Preparations', description: 'Order line/preparation management endpoints' },
+      { name: 'Products', description: 'Product management endpoints' },
+      { name: 'Providers', description: 'Provider management endpoints' },
+      { name: 'Purchases', description: 'Purchase management endpoints' },
+      {
+        name: 'RecipeIngredient',
+        description: 'Recipe ingredients management endpoints',
       },
       {
-        url: 'http://localhost:3000',
-        description: 'Docker compose',
+        name: 'StockMovements',
+        description: 'Stock movement management endpoints',
       },
-      {
-        url: config.prodUrl,
-        description: 'Prod',
-      },
+      { name: 'Units', description: 'Unit management endpoints' },
     ],
     components: {
       responses: {
@@ -45,10 +60,7 @@ const options = {
           content: {
             'application/json': {
               schema: {
-                type: 'object',
-                properties: {
-                  message: { type: 'string', example: 'Resource not found' },
-                },
+                $ref: '#/components/schemas/ErrorResponse',
               },
             },
           },
@@ -143,6 +155,63 @@ const options = {
           properties: {
             id: { type: 'number', example: 1 },
             name: { type: 'string', example: 'Pizzas' },
+          },
+        },
+        LineResponse: {
+          type: 'object',
+          properties: {
+            id: { type: 'number', example: 1 },
+            order: {
+              type: 'object',
+              properties: {
+                id: { type: 'number', example: 1 },
+                clientName: { type: 'string', example: 'Juan Pérez' },
+              },
+            },
+            product: {
+              type: 'object',
+              properties: {
+                id: { type: 'number', example: 1 },
+                name: { type: 'string', example: 'Pizza Margherita' },
+                price: { type: 'number', example: 12.99 },
+              },
+            },
+            quantity: { type: 'number', example: 2 },
+            totalPrice: { type: 'number', example: 25.98 },
+          },
+        },
+        RecipeIngredientResponse: {
+          type: 'object',
+          properties: {
+            page: { type: 'number', example: 1 },
+            limit: { type: 'number', example: 10 },
+            total: { type: 'number', example: 5 },
+            data: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  product: {
+                    type: 'object',
+                    properties: {
+                      id: { type: 'number', example: 1 },
+                      name: { type: 'string', example: 'Pizza Margherita' },
+                    },
+                  },
+                  orderId: { type: 'number', example: 1 },
+                  ingredientsIds: {
+                    type: 'array',
+                    items: { type: 'number' },
+                    example: [1, 2],
+                  },
+                  ingredientsNames: {
+                    type: 'array',
+                    items: { type: 'string' },
+                    example: ['Tomato', 'Cheese'],
+                  },
+                },
+              },
+            },
           },
         },
         ErrorResponse: {

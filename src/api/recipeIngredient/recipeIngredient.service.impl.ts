@@ -1,3 +1,4 @@
+import { rethrow } from '../../errors/appError';
 import { RecipeIngredientResponseDTO } from '../models/DTO/response/recipeIngredientResponseDTO';
 import { IRecipeIngredientRepository } from './recipeIngredient.repository';
 import { IRecipeIngredientService } from './recipeIngredient.service';
@@ -17,8 +18,7 @@ export class RecipeIngredientService implements IRecipeIngredientService {
         limit,
       );
     } catch (error: any) {
-      console.error('Error fetching kitchen board:', error);
-      throw error;
+      rethrow(error, 'Error al obtener el tablero de cocina');
     }
   }
 }

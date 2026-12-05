@@ -247,14 +247,14 @@ export const productRouter = (controller = productController): Router => {
    *               category:
    *                 id: 1
    *                 name: "Pizzas"
-   *               recipe:
-   *                 id: 1
-   *                 ingredients: []
-   *       400:
-   *         $ref: '#/components/responses/ValidationError'
-   *       500:
-   *         $ref: '#/components/responses/ErrorResponse'
-   */
+    *               recipe:
+    *                 id: 1
+    *                 ingredients: []
+    *       404:
+    *         $ref: '#/components/responses/NotFoundError'
+    *       500:
+    *         $ref: '#/components/responses/ErrorResponse'
+    */
   router.post(`${PATH}`, (req, res, next) =>
     controller.createProduct(req, res, next),
   );
@@ -310,13 +310,11 @@ export const productRouter = (controller = productController): Router => {
    *               recipe:
    *                 id: 1
    *                 ingredients: []
-   *       404:
-   *         $ref: '#/components/responses/NotFoundError'
-   *       400:
-   *         $ref: '#/components/responses/ValidationError'
-   *       500:
-   *         $ref: '#/components/responses/ErrorResponse'
-   */
+    *       404:
+    *         $ref: '#/components/responses/NotFoundError'
+    *       500:
+    *         $ref: '#/components/responses/ErrorResponse'
+    */
   router.patch(`${PATH}/:id`, (req, res, next) =>
     controller.updateProduct(req, res, next),
   );
@@ -334,14 +332,18 @@ export const productRouter = (controller = productController): Router => {
    *         schema:
    *           type: integer
    *         description: Product ID
-   *     responses:
-   *       204:
-   *         description: Product deleted successfully
-   *       404:
-   *         $ref: '#/components/responses/NotFoundError'
-   *       500:
-   *         $ref: '#/components/responses/ErrorResponse'
-   */
+    *     responses:
+    *       200:
+    *         description: Product deleted successfully
+    *         content:
+    *           application/json:
+    *             schema:
+    *               $ref: '#/components/schemas/ProductResponse'
+    *       404:
+    *         $ref: '#/components/responses/NotFoundError'
+    *       500:
+    *         $ref: '#/components/responses/ErrorResponse'
+    */
   router.delete(`${PATH}/:id`, (req, res, next) =>
     controller.deleteProduct(req, res, next),
   );
