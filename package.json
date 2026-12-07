@@ -23,6 +23,7 @@
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.1",
     "@eslint/js": "^9.27.0",
+    "@types/cookie-parser": "^1.4.10",
     "@types/express": "^5.0.1",
     "@types/jest": "^30.0.0",
     "@types/morgan": "^1.9.10",
@@ -48,6 +49,7 @@
   "dependencies": {
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.2",
+    "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
     "morgan": "^1.10.1",
     "pg": "^8.16.0",
