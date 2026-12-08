@@ -15,12 +15,14 @@ interface Config {
   };
   dbSynchronization: boolean;
   dbSeed: boolean;
+  secretKey: string;
 }
 
 const config: Config = {
   port: Number(process.env.PORT) || 9091,
   prodUrl: process.env.PROD_URL || 'Production URL not set',
   nodeEnv: process.env.NODE_ENV ?? 'production',
+  secretKey: process.env.SECRET_KEY ?? 'Secret Key not set',
   postgres: {
     host: process.env.POSTGRES_HOST ?? 'localhost',
     port: Number(process.env.POSTGRES_PORT ?? 8080),

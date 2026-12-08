@@ -1,6 +1,8 @@
 import express, { Request, Response } from 'express';
 import morgan from 'morgan';
 import cors from 'cors';
+import cookieParser from 'cookie-parser';
+import config from './config/config';
 
 import { errorHandler, notFoundHandler } from './middlewares/errorHandler';
 import { clientRouter } from './api/client/client.router';
@@ -17,10 +19,13 @@ import { stockMovementRouter } from './api/stockMovement/stockMovement.router';
 import { metricsRouter } from './api/metrics/metrics.router';
 import { swaggerUi, specs } from './config/swagger';
 import { metricsController } from './config/inject';
+import { sessionMiddleware } from './middlewares/sessionMiddleware';
 
 const app = express();
 
 app.use(morgan('combined'));
+
+app.use(cookieParser(config.secretKey));
 
 app.use(express.json());
 
@@ -32,6 +37,7 @@ app.use('/health', (_req: Request, res: Response) => {
 
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(specs));
 
+app.use('/api', sessionMiddleware());
 app.use('/api', recipeIngredientRouter());
 app.use('/api', orderRouter());
 app.use('/api', clientRouter());
