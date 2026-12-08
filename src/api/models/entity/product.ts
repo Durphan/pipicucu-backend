@@ -67,7 +67,9 @@ export class Product implements IProduct {
   })
   updatedAt!: Date;
 
-  // Relación muchos-a-uno con Category
+  @Column({ type: 'uuid', nullable: true })
+  sessionId?: string;
+
   @ManyToOne(() => Category, (category) => category.products, {
     nullable: false,
     eager: true,
@@ -75,7 +77,6 @@ export class Product implements IProduct {
   @JoinColumn({ name: 'categoryId' })
   category!: Category;
 
-  // Relación uno-a-uno con Recipe
   @OneToOne(() => Recipe, (recipe) => recipe.product, {
     cascade: ['insert', 'update', 'remove'],
     nullable: true,
@@ -84,7 +85,6 @@ export class Product implements IProduct {
   @JoinColumn({ name: 'recipeId' })
   recipe!: Recipe;
 
-  // Relación uno-a-muchos con Line
   @OneToMany(() => Line, (line) => line.product, {})
   lines!: Line[];
 

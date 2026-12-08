@@ -45,7 +45,13 @@ export class Line implements ILine {
   @Min(0, { message: 'Quantity must be positive' })
   quantity!: number;
 
-  @Column({ type: 'numeric', precision: 10, scale: 2, nullable: true, default: 0 })
+  @Column({
+    type: 'numeric',
+    precision: 10,
+    scale: 2,
+    nullable: true,
+    default: 0,
+  })
   @Min(0, { message: 'SubTotal must be positive' })
   subTotal!: number;
 
@@ -53,7 +59,13 @@ export class Line implements ILine {
   @Min(0, { message: 'Total price must be positive' })
   totalPrice!: number;
 
-  @Column({ type: 'numeric', precision: 10, scale: 2, nullable: true, default: 0 })
+  @Column({
+    type: 'numeric',
+    precision: 10,
+    scale: 2,
+    nullable: true,
+    default: 0,
+  })
   cost?: number;
 
   @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
@@ -66,14 +78,15 @@ export class Line implements ILine {
   })
   updatedAt!: Date;
 
-  // Relación muchos-a-uno con Product
+  @Column({ type: 'uuid', nullable: true })
+  sessionId?: string;
+
   @ManyToOne(() => Product, (product) => product.lines, {
     nullable: false,
   })
   @JoinColumn({ name: 'productId' })
   product!: Product;
 
-  // Relación muchos-a-uno con Order
   @ManyToOne(() => Order, (order) => order.lines, {
     nullable: false,
     onDelete: 'CASCADE',

@@ -39,10 +39,16 @@ export class Client implements IClient {
   @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
   createdAt!: Date;
 
-  @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP', onUpdate: 'CURRENT_TIMESTAMP' })
+  @Column({
+    type: 'timestamp',
+    default: () => 'CURRENT_TIMESTAMP',
+    onUpdate: 'CURRENT_TIMESTAMP',
+  })
   updatedAt!: Date;
 
-  // Relación uno-a-muchos con Order
+  @Column({ type: 'uuid', nullable: true })
+  sessionId?: string;
+
   @OneToMany(() => Order, (order) => order.client, {})
   orders!: Order[];
 }
