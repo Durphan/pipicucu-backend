@@ -30,12 +30,13 @@ services:
       - POSTGRES_PASSWORD=postgres
       - POSTGRES_DB=pipicucu
       - PORT=9091
-      - NODE_ENV=production
+      - NODE_ENV=development
       - DB_SEED=true
     networks:
       - pipicucu-network
     volumes:
-      - .:/src
+      - .:/app
+      - /app/node_modules
     ports:
       - 9091:9091
 networks:
