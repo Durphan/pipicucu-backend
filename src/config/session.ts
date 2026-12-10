@@ -58,7 +58,8 @@ export function sessionScope(alias: string): string {
 }
 
 export function sessionOwnedScope(alias: string): string {
-  return `"${alias}"."sessionId" = :sessionId`;
+  const quotedAlias = `"${alias}"`;
+  return `${quotedAlias}."sessionId" = :sessionId`;
 }
 
 @EventSubscriber()

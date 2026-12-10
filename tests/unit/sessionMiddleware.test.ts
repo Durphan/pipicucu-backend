@@ -83,7 +83,7 @@ describe('sessionMiddleware', () => {
 
   it('sessionScope agrega el predicado de sesión a un alias de tabla', () => {
     expect(sessionScope('o')).toBe(
-      '(o."sessionId" = :sessionId OR o."sessionId" IS NULL)',
+      '("o"."sessionId" = :sessionId OR "o"."sessionId" IS NULL)',
     );
   });
 
