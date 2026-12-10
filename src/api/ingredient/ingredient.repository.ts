@@ -4,6 +4,12 @@ import { IngredientSearchResponseDTO } from '../models/DTO/response/ingredientSe
 import { IngredientMapper } from '../models/mappers/ingredientMapper';
 import { IngredientResponseDTO } from '../models/DTO/response/ingredientResponseDTO';
 import { InternalError } from '../../errors/appError';
+import {
+  getSessionId,
+  sessionOwnedScope,
+  sessionOwnedWhere,
+  sessionScope,
+} from '../../config/session';
 
 export interface IIngredientRepository {
   searchIngredient(
@@ -37,6 +43,7 @@ export class IngredientRepository implements IIngredientRepository {
         .createQueryBuilder('ingredient')
         .leftJoinAndSelect('ingredient.unit', 'unit')
         .where('ingredient.name ILIKE :search', { search: `%${search}%` })
+        .andWhere(sessionScope('ingredient'), { sessionId: getSessionId() })
         .skip((page - 1) * limit)
         .take(limit)
         .getManyAndCount();
@@ -58,6 +65,7 @@ export class IngredientRepository implements IIngredientRepository {
         .createQueryBuilder('ingredient')
         .leftJoinAndSelect('ingredient.unit', 'unit')
         .where('ingredient.id = :id', { id })
+        .andWhere(sessionScope('ingredient'), { sessionId: getSessionId() })
         .getOne();
       if (!ingredient) {
         return;
@@ -76,6 +84,7 @@ export class IngredientRepository implements IIngredientRepository {
         .createQueryBuilder('ingredient')
         .leftJoinAndSelect('ingredient.unit', 'unit')
         .where('ingredient.id = :id', { id: ingredient.id })
+        .andWhere(sessionScope('ingredient'), { sessionId: getSessionId() })
         .getOne();
       if (!createdIngredient) {
         throw new InternalError('Failed to retrieve the created ingredient');
@@ -92,9 +101,16 @@ export class IngredientRepository implements IIngredientRepository {
     ingredient: Ingredient,
   ): Promise<IngredientResponseDTO | void> {
     try {
+      const where = sessionOwnedWhere<Ingredient>({ id });
+      const owned = await this._dbIngredientRepository.findOne({
+        where,
+      });
+      if (!owned) {
+        return;
+      }
       const existingIngredient = await this._dbIngredientRepository.update(
-        id,
-        ingredient,
+        where,
+        { ...ingredient, sessionId: getSessionId() },
       );
       if (existingIngredient.affected === 0) {
         return;
@@ -103,6 +119,9 @@ export class IngredientRepository implements IIngredientRepository {
         .createQueryBuilder('ingredient')
         .leftJoinAndSelect('ingredient.unit', 'unit')
         .where('ingredient.id = :id', { id })
+        .andWhere(sessionOwnedScope('ingredient'), {
+          sessionId: getSessionId(),
+        })
         .getOne();
       if (!updatedIngredient) {
         return;
@@ -120,9 +139,17 @@ export class IngredientRepository implements IIngredientRepository {
         .createQueryBuilder('ingredient')
         .leftJoinAndSelect('ingredient.unit', 'unit')
         .where('ingredient.id = :id', { id })
+        .andWhere(sessionOwnedScope('ingredient'), {
+          sessionId: getSessionId(),
+        })
         .getOne();
       if (existingIngredient) {
-        await this._dbIngredientRepository.delete(id);
+        const result = await this._dbIngredientRepository.delete(
+          sessionOwnedWhere<Ingredient>({ id }),
+        );
+        if (result.affected === 0) {
+          return;
+        }
         return this._ingredientMapper.toResponseDTO(existingIngredient);
       }
       return;

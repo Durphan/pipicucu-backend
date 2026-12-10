@@ -2,6 +2,7 @@ import { Repository } from 'typeorm';
 import { RecipeIngredientResponseDTO } from '../models/DTO/response/recipeIngredientResponseDTO';
 import { RecipeIngredient } from '../models/entity';
 import { InternalError } from '../../errors/appError';
+import { getSessionId } from '../../config/session';
 
 export interface IRecipeIngredientRepository {
   getKitchenBoard(
@@ -45,8 +46,10 @@ export class RecipeIngredientRepository
               .innerJoin('RecipeIngredient', 'ri', 'ri."recipeId" = r.id')
               .innerJoin('Ingredient', 'i', 'i.id = ri."ingredientId"')
               .innerJoin('State', 's', 's.id = o."stateId"')
-              .where('s.id = 1')
-              .orWhere('s.id = 2')
+              .where(
+                '(s.id = 1 OR s.id = 2) AND (o."sessionId" = :sessionId OR o."sessionId" IS NULL)',
+                { sessionId: getSessionId() },
+              )
               .groupBy('l."orderId", p.id, p.name, r.id'),
           'ipt',
           'ipt.id = p.id',

@@ -4,6 +4,11 @@ import { ClientResponseDTO } from '../models/DTO/response/clientResponseDTO';
 import { ClientSearchResponseDTO } from '../models/DTO/response/clientSearchResponseDTO';
 import { ClientMapper } from '../models/mappers/clientMapper';
 import { InternalError } from '../../errors/appError';
+import {
+  getSessionId,
+  sessionOwnedWhere,
+  sessionScope,
+} from '../../config/session';
 import logger from '../../config/logger';
 
 export interface ICLientRepository {
@@ -34,6 +39,7 @@ export class ClientRepository implements ICLientRepository {
         .createQueryBuilder('client')
         .leftJoinAndSelect('client.orders', 'order')
         .where('client.name ILIKE :search', { search: `%${search}%` })
+        .andWhere(sessionScope('client'), { sessionId: getSessionId() })
         .skip((page - 1) * limit)
         .take(limit)
         .getManyAndCount();
@@ -44,7 +50,11 @@ export class ClientRepository implements ICLientRepository {
         limit,
       );
     } catch (error: any) {
-      logger.error('Error searching clients by name', { search, error: error.message, stack: error.stack });
+      logger.error('Error searching clients by name', {
+        search,
+        error: error.message,
+        stack: error.stack,
+      });
       throw new InternalError('Failed to search clients by name');
     }
   }
@@ -55,6 +65,7 @@ export class ClientRepository implements ICLientRepository {
         .createQueryBuilder('client')
         .leftJoinAndSelect('client.orders', 'order')
         .where('client.id = :id', { id })
+        .andWhere(sessionScope('client'), { sessionId: getSessionId() })
         .getOne()
         .then((client) => {
           if (client) {
@@ -63,7 +74,11 @@ export class ClientRepository implements ICLientRepository {
           return undefined;
         });
     } catch (error: any) {
-      logger.error('Error fetching client by ID', { id, error: error.message, stack: error.stack });
+      logger.error('Error fetching client by ID', {
+        id,
+        error: error.message,
+        stack: error.stack,
+      });
       throw new InternalError('Failed to fetch client');
     }
   }
@@ -71,37 +86,68 @@ export class ClientRepository implements ICLientRepository {
   async create(client: Client): Promise<ClientResponseDTO> {
     try {
       return await this._dbClientRepository.save(client).then((savedClient) => {
+        logger.info('Client created successfully', {
+          clientId: savedClient.id,
+          sessionId: savedClient.sessionId,
+        });
         return this._clientMapper.toResponseDTO(savedClient);
       });
     } catch (error: any) {
-      logger.error('Error creating client', { error: error.message, stack: error.stack });
+      logger.error('Error creating client', {
+        error: error.message,
+        stack: error.stack,
+      });
       throw new InternalError('Failed to create client');
     }
   }
 
   async update(id: number, client: Client): Promise<ClientResponseDTO | void> {
     try {
-      const existingClient = await this._dbClientRepository.update(id, client);
+      const where = sessionOwnedWhere<Client>({ id });
+      const owned = await this._dbClientRepository.findOne({
+        where,
+      });
+      if (!owned) {
+        return;
+      }
+      const existingClient = await this._dbClientRepository.update(where, {
+        ...client,
+        sessionId: getSessionId(),
+      });
       if (existingClient.affected === 0) {
         return;
       }
       return this._clientMapper.toResponseDTO({ ...client, id });
     } catch (error: any) {
-      logger.error('Error updating client', { id, error: error.message, stack: error.stack });
+      logger.error('Error updating client', {
+        id,
+        error: error.message,
+        stack: error.stack,
+      });
       throw new InternalError(`Failed to update client`);
     }
   }
 
   async delete(id: number): Promise<ClientResponseDTO | void> {
     try {
-      const client = await this._dbClientRepository.findOneBy({ id });
+      const where = sessionOwnedWhere<Client>({ id });
+      const client = await this._dbClientRepository.findOne({
+        where,
+      });
       if (client) {
-        await this._dbClientRepository.delete(id);
+        const result = await this._dbClientRepository.delete(where);
+        if (result.affected === 0) {
+          return;
+        }
         return this._clientMapper.toResponseDTO(client);
       }
       return;
     } catch (error: any) {
-      logger.error('Error deleting client', { id, error: error.message, stack: error.stack });
+      logger.error('Error deleting client', {
+        id,
+        error: error.message,
+        stack: error.stack,
+      });
       throw new InternalError(`Failed to delete client`);
     }
   }

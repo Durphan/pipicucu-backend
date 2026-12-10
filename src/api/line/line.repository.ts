@@ -1,9 +1,15 @@
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { Line, State, Transition, TransitionType } from '../models/entity';
 import { LineResponseDTO } from '../models/DTO/response/lineResponeDTO';
 import { LineMapper } from '../models/mappers/lineMapper';
 import { LineSearchResponseDTO } from '../models/DTO/response/lineSearchResponseDTO';
 import { NotFoundError, rethrow } from '../../errors/appError';
+import {
+  getSessionId,
+  sessionOwnedScope,
+  sessionOwnedWhere,
+  sessionScope,
+} from '../../config/session';
 
 export interface ILineRepository {
   changeStateLine(
@@ -38,6 +44,12 @@ export class LineRepository implements ILineRepository {
         .createQueryBuilder('line')
         .where('line.id = :lineId', { lineId })
         .leftJoinAndSelect('line.order', 'order')
+        .andWhere(sessionOwnedScope('line'), {
+          sessionId: getSessionId(),
+        })
+        .andWhere(sessionOwnedScope('order'), {
+          sessionId: getSessionId(),
+        })
         .leftJoinAndSelect('order.client', 'client')
         .leftJoinAndSelect('line.product', 'product')
         .getOne();
@@ -87,6 +99,7 @@ export class LineRepository implements ILineRepository {
         .leftJoinAndSelect('recipeIngredient.ingredient', 'ingredient')
         .leftJoinAndSelect('recipeIngredient.unit', 'unit')
         .where('line.id = :id', { id })
+        .andWhere(sessionScope('order'), { sessionId: getSessionId() })
         .getOne();
       if (!line) {
         return;
@@ -106,6 +119,7 @@ export class LineRepository implements ILineRepository {
         .leftJoinAndSelect('order.client', 'client')
         .leftJoinAndSelect('line.product', 'product')
         .where('order.id = :orderId', { orderId })
+        .andWhere(sessionScope('order'), { sessionId: getSessionId() })
         .getMany();
       return lines.map((line) => this._lineMapper.toResponseDTO(line));
     } catch (error: any) {
@@ -128,7 +142,9 @@ export class LineRepository implements ILineRepository {
         .leftJoinAndSelect('line.order', 'order')
         .leftJoinAndSelect('order.client', 'client')
         .leftJoinAndSelect('line.product', 'product')
+        .leftJoin('order.state', 'state')
         .where('state.id = :stateId', { stateId })
+        .andWhere(sessionScope('order'), { sessionId: getSessionId() })
         .skip((page - 1) * limit)
         .take(limit)
         .getManyAndCount();
@@ -141,7 +157,19 @@ export class LineRepository implements ILineRepository {
 
   async deleteLines(lineIds: number[]): Promise<void> {
     try {
-      await this._dbLineRepository.delete(lineIds);
+      if (lineIds.length === 0) {
+        return;
+      }
+      const owned = await this._dbLineRepository.find({
+        where: sessionOwnedWhere<Line>({ id: In(lineIds) }),
+        select: ['id'],
+      });
+      if (owned.length === 0) {
+        return;
+      }
+      await this._dbLineRepository.delete(
+        sessionOwnedWhere<Line>({ id: In(owned.map((line) => line.id)) }),
+      );
     } catch (error: any) {
       console.error('Error deleting lines:', error);
       rethrow(error, 'Failed to delete lines');

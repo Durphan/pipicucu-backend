@@ -59,7 +59,7 @@ export class OrderService implements IOrderService {
       throw new ValidationError('Order contains repeated products');
     }
 
-    const existingOrder = await this._orderRepository.getById(id);
+    const existingOrder = await this._orderRepository.getOwnedById(id);
     if (!existingOrder) {
       throw new NotFoundError(`Order id ${id} not found`);
     }

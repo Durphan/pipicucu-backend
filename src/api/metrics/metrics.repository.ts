@@ -1,5 +1,6 @@
 import { Repository } from 'typeorm';
 import { AppDataSource } from '../../config/initializeDatabase';
+import { getSessionId } from '../../config/session';
 import {
   OrdersByDayResponseDTO,
   LinesByDayResponseDTO,
@@ -27,7 +28,7 @@ export class MetricsRepository {
         DATE(o."createdAt") AS day,
         COUNT(*) AS total_orders
       FROM "Order" o
-      WHERE o."stateId" = 6
+      WHERE o."stateId" = 6 AND (o."sessionId" = $1 OR o."sessionId" IS NULL)
     `;
 
     if (startDate) {
@@ -42,7 +43,7 @@ export class MetricsRepository {
       ORDER BY day
     `;
 
-    const result = await this.orderRepository.query(query);
+    const result = await this.orderRepository.query(query, [getSessionId()]);
     return result;
   }
 
@@ -53,7 +54,7 @@ export class MetricsRepository {
         COUNT(l.id) AS total_orders
       FROM "Order" o
       INNER JOIN "Line" l ON l."orderId" = o.id
-      WHERE o."stateId" = 6
+      WHERE o."stateId" = 6 AND (o."sessionId" = $1 OR o."sessionId" IS NULL)
     `;
 
     if (startDate) {
@@ -68,7 +69,7 @@ export class MetricsRepository {
       ORDER BY day
     `;
 
-    const result = await this.orderRepository.query(query);
+    const result = await this.orderRepository.query(query, [getSessionId()]);
     return result;
   }
 
@@ -78,7 +79,7 @@ export class MetricsRepository {
         DATE(o."createdAt") AS day,
         SUM(o.total) AS gmv
       FROM "Order" o
-      WHERE o."stateId" = 6
+      WHERE o."stateId" = 6 AND (o."sessionId" = $1 OR o."sessionId" IS NULL)
     `;
 
     if (startDate) {
@@ -93,7 +94,7 @@ export class MetricsRepository {
       ORDER BY day
     `;
 
-    const result = await this.orderRepository.query(query);
+    const result = await this.orderRepository.query(query, [getSessionId()]);
     return result;
   }
 
@@ -103,7 +104,7 @@ export class MetricsRepository {
         DATE(o."createdAt") AS day,
         SUM(o.total) - SUM(o.cost) AS gp
       FROM "Order" o
-      WHERE o."stateId" = 6
+      WHERE o."stateId" = 6 AND (o."sessionId" = $1 OR o."sessionId" IS NULL)
     `;
 
     if (startDate) {
@@ -118,7 +119,7 @@ export class MetricsRepository {
       ORDER BY day
     `;
 
-    const result = await this.orderRepository.query(query);
+    const result = await this.orderRepository.query(query, [getSessionId()]);
     return result;
   }
 
@@ -128,12 +129,12 @@ export class MetricsRepository {
         o."contactMethod",
         SUM(o.total) AS gmv
       FROM "Order" o
-      WHERE o."stateId" = 6
+      WHERE o."stateId" = 6 AND (o."sessionId" = $1 OR o."sessionId" IS NULL)
       GROUP BY o."contactMethod"
       ORDER BY o."contactMethod"
     `;
 
-    const result = await this.orderRepository.query(query);
+    const result = await this.orderRepository.query(query, [getSessionId()]);
     return result;
   }
 
@@ -143,12 +144,12 @@ export class MetricsRepository {
         o."paymentMethod",
         SUM(o.total) AS gmv
       FROM "Order" o
-      WHERE o."stateId" = 6
+      WHERE o."stateId" = 6 AND (o."sessionId" = $1 OR o."sessionId" IS NULL)
       GROUP BY o."paymentMethod"
       ORDER BY o."paymentMethod"
     `;
 
-    const result = await this.orderRepository.query(query);
+    const result = await this.orderRepository.query(query, [getSessionId()]);
     return result;
   }
 
@@ -166,6 +167,7 @@ export class MetricsRepository {
       FROM "StockMovement" sm
       INNER JOIN "Ingredient" i ON i.id = sm."ingredientId"
       WHERE sm."stockMovementTypeId" IN (1, 2)
+      AND (sm."sessionId" = $1 OR sm."sessionId" IS NULL)
     `;
 
     if (startDate) {
@@ -183,7 +185,9 @@ export class MetricsRepository {
       ORDER BY day
     `;
 
-    const result = await this.stockMovementRepository.query(query);
+    const result = await this.stockMovementRepository.query(query, [
+      getSessionId(),
+    ]);
     return result;
   }
 
@@ -196,7 +200,7 @@ export class MetricsRepository {
           SUM(o."cost") AS costs,
           SUM(o.total) - SUM(o."cost") AS gp
         FROM "Order" o
-        WHERE o."stateId" = 6
+        WHERE o."stateId" = 6 AND (o."sessionId" = $1 OR o."sessionId" IS NULL)
     `;
 
     if (startDate) {
@@ -220,7 +224,7 @@ export class MetricsRepository {
       ORDER BY bi.day
     `;
 
-    const result = await this.orderRepository.query(query);
+    const result = await this.orderRepository.query(query, [getSessionId()]);
     return result;
   }
 
@@ -233,7 +237,7 @@ export class MetricsRepository {
           SUM(o."cost") AS costs,
           SUM(o.total) - SUM(o."cost") AS gp
         FROM "Order" o
-        WHERE o."stateId" = 6
+        WHERE o."stateId" = 6 AND (o."sessionId" = $1 OR o."sessionId" IS NULL)
     `;
 
     if (startDate) {
@@ -257,7 +261,7 @@ export class MetricsRepository {
       ORDER BY bi.day
     `;
 
-    const result = await this.orderRepository.query(query);
+    const result = await this.orderRepository.query(query, [getSessionId()]);
     return result;
   }
 }

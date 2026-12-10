@@ -1,11 +1,13 @@
 import { AsyncLocalStorage } from 'async_hooks';
 import {
   EntitySubscriberInterface,
+  EventSubscriber,
   FindOptionsWhere,
   InsertEvent,
   IsNull,
 } from 'typeorm';
 import { InternalError } from '../errors/appError';
+
 
 const sessionStore = new AsyncLocalStorage<string>();
 
@@ -51,13 +53,15 @@ export function verifyOwnership<T extends { sessionId?: string }>(
 }
 
 export function sessionScope(alias: string): string {
-  return `(${alias}."sessionId" = :sessionId OR ${alias}."sessionId" IS NULL)`;
+  const quotedAlias = `"${alias}"`;
+  return `(${quotedAlias}."sessionId" = :sessionId OR ${quotedAlias}."sessionId" IS NULL)`;
 }
 
 export function sessionOwnedScope(alias: string): string {
-  return `${alias}."sessionId" = :sessionId`;
+  return `"${alias}"."sessionId" = :sessionId`;
 }
 
+@EventSubscriber()
 export class SessionSubscriber implements EntitySubscriberInterface {
   listenTo() {
     return Object;
@@ -65,10 +69,7 @@ export class SessionSubscriber implements EntitySubscriberInterface {
 
   beforeInsert(event: InsertEvent<any>) {
     const sessionId = currentSessionId();
-    if (
-      sessionId &&
-      event.metadata.findColumnWithPropertyName('sessionId')
-    ) {
+    if (sessionId && event.metadata.findColumnWithPropertyName('sessionId')) {
       event.entity.sessionId = sessionId;
     }
   }

@@ -4,6 +4,12 @@ import { ProductMapper } from '../models/mappers/productMapper';
 import { ProductSearchResponseDTO } from '../models/DTO/response/productSearchResponseDTO';
 import { ProductResponseDTO } from '../models/DTO/response/productResponseDTO';
 import { InternalError } from '../../errors/appError';
+import {
+  getSessionId,
+  sessionOwnedScope,
+  sessionScope,
+  verifyOwnership,
+} from '../../config/session';
 import { CustomProductResponsePaginatedDTO } from '../models/DTO/response/customProductResponsePaginatedDTO';
 
 export interface IProductRepository {
@@ -68,7 +74,8 @@ export class ProductRepository implements IProductRepository {
       FROM "Product" p
       INNER JOIN prepareable_recipes_table prt ON prt.id = p."recipeId"
       INNER JOIN "Category" c ON p."categoryId" = c.id
-      WHERE ${filter}
+      WHERE (${filter})
+      AND (p."sessionId" = $4 OR p."sessionId" IS NULL)
       AND p."productTypeId" = 1
       ORDER BY p.id
       LIMIT $2 OFFSET $3
@@ -77,7 +84,8 @@ export class ProductRepository implements IProductRepository {
       SELECT COUNT(*) AS total
       FROM "Product" p
       INNER JOIN prepareable_recipes_table prt ON prt.id = p."recipeId"
-      WHERE ${filter}
+      WHERE (${filter})
+      AND (p."sessionId" = $2 OR p."sessionId" IS NULL)
     `;
     return { dataQuery, countQuery };
   }
@@ -91,6 +99,9 @@ export class ProductRepository implements IProductRepository {
         .leftJoinAndSelect('recipe.recipeIngredient', 'recipeIngredient')
         .leftJoinAndSelect('recipeIngredient.ingredient', 'ingredient')
         .where('product.id = :id', { id })
+        .andWhere(sessionOwnedScope('product'), {
+          sessionId: getSessionId(),
+        })
         .getOne();
       if (!product) {
         console.warn(`No product found with id ${id}`);
@@ -133,12 +144,17 @@ export class ProductRepository implements IProductRepository {
         .leftJoinAndSelect('recipe.recipeIngredient', 'recipeIngredient')
         .leftJoinAndSelect('recipeIngredient.ingredient', 'ingredient')
         .where('product.id = :id', { id })
+        .andWhere(sessionOwnedScope('product'), {
+          sessionId: getSessionId(),
+        })
         .getOne();
       if (!existingProduct) {
         console.warn(`No product found with id ${id} to update`);
         return;
       }
+      product.sessionId = getSessionId();
       product.recipe.id = existingProduct.recipe.id;
+      existingProduct.recipe.recipeIngredient.forEach(verifyOwnership);
       await this._dbProductRepository.manager.remove(
         existingProduct.recipe.recipeIngredient,
       );
@@ -159,13 +175,23 @@ export class ProductRepository implements IProductRepository {
         .leftJoinAndSelect('recipe.recipeIngredient', 'recipeIngredient')
         .leftJoinAndSelect('recipeIngredient.ingredient', 'ingredient')
         .where('product.id = :id', { id })
+        .andWhere(sessionOwnedScope('product'), {
+          sessionId: getSessionId(),
+        })
         .getOne();
       if (!productToDelete) {
         console.warn(`No product found with id ${id} to delete`);
         return;
       }
+      productToDelete.recipe.recipeIngredient.forEach(verifyOwnership);
       await this._dbProductRepository.manager.remove(productToDelete.recipe);
-      await this._dbProductRepository.delete(id);
+      const result = await this._dbProductRepository.delete({
+        id,
+        sessionId: getSessionId(),
+      });
+      if (result.affected === 0) {
+        return;
+      }
       return this._productMapper.toResponseDTO(productToDelete);
     } catch (error: any) {
       console.error(`Error deleting product with id ${id}:`, error);
@@ -183,8 +209,16 @@ export class ProductRepository implements IProductRepository {
       const { dataQuery, countQuery } =
         this.getProductsQuery(`p."categoryId" = $1`);
       const [dataResult, countResult] = await Promise.all([
-        this._dbProductRepository.query(dataQuery, [categoryId, limit, offset]),
-        this._dbProductRepository.query(countQuery, [categoryId]),
+        this._dbProductRepository.query(dataQuery, [
+          categoryId,
+          limit,
+          offset,
+          getSessionId(),
+        ]),
+        this._dbProductRepository.query(countQuery, [
+          categoryId,
+          getSessionId(),
+        ]),
       ]);
       const total = parseInt(countResult[0].total);
       // Map to Product-like objects
@@ -231,8 +265,12 @@ export class ProductRepository implements IProductRepository {
           `%${name}%`,
           limit,
           offset,
+          getSessionId(),
         ]),
-        this._dbProductRepository.query(countQuery, [`%${name}%`]),
+        this._dbProductRepository.query(countQuery, [
+          `%${name}%`,
+          getSessionId(),
+        ]),
       ]);
       const total = parseInt(countResult[0].total);
       const products = dataResult.map((row: any) => ({
@@ -279,6 +317,7 @@ export class ProductRepository implements IProductRepository {
         .leftJoinAndSelect('recipe.recipeIngredient', 'recipeIngredient')
         .leftJoinAndSelect('recipeIngredient.ingredient', 'ingredient')
         .where('product.productTypeId = :customTypeId', { customTypeId: 2 })
+        .andWhere(sessionScope('product'), { sessionId: getSessionId() })
         .orderBy('product.id', 'ASC')
         .skip(offset)
         .take(limit)

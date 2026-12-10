@@ -1,5 +1,11 @@
-import { Repository } from 'typeorm';
-import { Order, State, Transition, TransitionType } from '../models/entity';
+import { In, Repository } from 'typeorm';
+import {
+  Line,
+  Order,
+  State,
+  Transition,
+  TransitionType,
+} from '../models/entity';
 import { OrderMapper } from '../models/mappers/orderMapper';
 import { OrderSearchResponseDTO } from '../models/DTO/response/orderSearchResponseDTO';
 import { OrderResponseDTO } from '../models/DTO/response/orderResponseDTO';
@@ -9,6 +15,13 @@ import {
   KitchenOrderItemDTO,
 } from '../models/DTO/response/kitchenOrderResponseDTO';
 import { InternalError, NotFoundError} from '../../errors/appError';
+import {
+  getSessionId,
+  sessionOwnedScope,
+  sessionOwnedWhere,
+  sessionScope,
+  verifyOwnership,
+} from '../../config/session';
 
 export interface IOrderRepository {
   create(order: Partial<Order>): Promise<OrderResponseDTO>;
@@ -26,6 +39,8 @@ export interface IOrderRepository {
   ): Promise<OrderSearchResponseDTO>;
 
   getById(id: number): Promise<OrderResponseDTO | void>;
+
+  getOwnedById(id: number): Promise<OrderResponseDTO | void>;
 
   update(
     id: number,
@@ -78,6 +93,7 @@ export class OrderRepository implements IOrderRepository {
         .leftJoinAndSelect('order.client', 'client')
         .leftJoinAndSelect('order.state', 'state')
         .where('client.name ILIKE :name', { name: `%${clientName}%` })
+        .andWhere(sessionScope('order'), { sessionId: getSessionId() })
         .skip((page - 1) * limit)
         .take(limit)
         .getManyAndCount();
@@ -111,6 +127,7 @@ export class OrderRepository implements IOrderRepository {
         .leftJoinAndSelect('order.client', 'client')
         .leftJoinAndSelect('order.state', 'state')
         .where('state.id = :stateId', { stateId })
+        .andWhere(sessionScope('order'), { sessionId: getSessionId() })
         .skip((page - 1) * limit)
         .take(limit)
         .getManyAndCount();
@@ -136,12 +153,36 @@ export class OrderRepository implements IOrderRepository {
         .innerJoinAndSelect('line.product', 'product')
         .innerJoinAndSelect('product.productType', 'productType')
         .where('order.id = :id', { id })
+        .andWhere(sessionScope('order'), { sessionId: getSessionId() })
         .getOne();
 
       if (!order) return;
       return this._orderMapper.orderToOrderResponseDTO(order);
     } catch (error: any) {
       console.error('Error fetching order by ID: ', error);
+      throw new InternalError('Could not fetch order by ID');
+    }
+  }
+
+  async getOwnedById(id: number): Promise<OrderResponseDTO | void> {
+    try {
+      const order = await this._dbOrderRepository
+        .createQueryBuilder('order')
+        .innerJoinAndSelect('order.client', 'client')
+        .innerJoinAndSelect('order.state', 'state')
+        .innerJoinAndSelect('order.lines', 'line')
+        .innerJoinAndSelect('line.product', 'product')
+        .innerJoinAndSelect('product.productType', 'productType')
+        .where('order.id = :id', { id })
+        .andWhere(sessionOwnedScope('order'), {
+          sessionId: getSessionId(),
+        })
+        .getOne();
+
+      if (!order) return;
+      return this._orderMapper.orderToOrderResponseDTO(order);
+    } catch (error: any) {
+      console.error('Error fetching owned order by ID: ', error);
       throw new InternalError('Could not fetch order by ID');
     }
   }
@@ -159,10 +200,14 @@ export class OrderRepository implements IOrderRepository {
         .leftJoinAndSelect('line.product', 'product')
         .leftJoinAndSelect('product.productType', 'productType')
         .where('order.id = :id', { id: orderId })
+        .andWhere(sessionOwnedScope('order'), {
+          sessionId: getSessionId(),
+        })
         .getOne();
       if (!order) {
         return;
       }
+      order.lines.forEach(verifyOwnership);
       const state = await this._dbStateRepository.findOne({
         where: { id: stateId },
       });
@@ -255,6 +300,7 @@ export class OrderRepository implements IOrderRepository {
           INNER JOIN "Client" c ON c.id = o."clientId"
           INNER JOIN line_cte l ON l."orderId" = o.id
           INNER JOIN "Line" ln ON ln."orderId" = o.id AND ln."productId" = l."productId"
+          WHERE (o."sessionId" = $3 OR o."sessionId" IS NULL)
           GROUP BY o.id, c.id, c.name
         )
         SELECT * FROM order_cte as octe
@@ -264,6 +310,7 @@ export class OrderRepository implements IOrderRepository {
       const rawData = await this._dbOrderRepository.query(query, [
         limit,
         offset,
+        getSessionId(),
       ]);
 
       const countQuery = `
@@ -283,12 +330,15 @@ export class OrderRepository implements IOrderRepository {
           FROM "Order" o
           INNER JOIN "Client" c ON c.id = o."clientId"
           INNER JOIN line_cte l ON l."orderId" = o.id
+          WHERE (o."sessionId" = $1 OR o."sessionId" IS NULL)
           GROUP BY o.id, c.id, c.name
         )
         SELECT COUNT(*) as total FROM order_cte as octe
         WHERE octe."stateId" = 2
       `;
-      const countResult = await this._dbOrderRepository.query(countQuery);
+      const countResult = await this._dbOrderRepository.query(countQuery, [
+        getSessionId(),
+      ]);
       const total = parseInt(countResult[0].total, 10);
 
       return this._orderMapper.ordersToComandaResponseDTO(
@@ -341,6 +391,8 @@ export class OrderRepository implements IOrderRepository {
         query += ` AND p.id = $${queryParams.length + 1}`;
         queryParams.push(productId);
       }
+      query += ` AND (o."sessionId" = $${queryParams.length + 1} OR o."sessionId" IS NULL)`;
+      queryParams.push(getSessionId());
       query += `
       GROUP BY l."orderId", l.id, gs.n, p.id, p.name, l.quantity, o."deliveryTime"
       ORDER BY o."deliveryTime" DESC, l.id, gs.n
@@ -359,11 +411,13 @@ export class OrderRepository implements IOrderRepository {
         JOIN generate_series(1, l.quantity) AS gs(n) ON true
         WHERE o."stateId" = $1
       `;
-      const countQueryParams = [2];
+      const countQueryParams: any[] = [2];
       if (productId) {
         countQuery += `    AND p.id = $${countQueryParams.length + 1}\n`;
         countQueryParams.push(productId);
       }
+      countQuery += `    AND (o."sessionId" = $${countQueryParams.length + 1} OR o."sessionId" IS NULL)\n`;
+      countQueryParams.push(getSessionId());
       countQuery += `        GROUP BY l.id, gs.n
       ) AS sub`;
 
@@ -397,6 +451,32 @@ export class OrderRepository implements IOrderRepository {
   ): Promise<OrderResponseDTO | void> {
     try {
       newOrder.id = id;
+      newOrder.sessionId = getSessionId();
+      const owned = await this._dbOrderRepository.findOne({
+        where: sessionOwnedWhere<Order>({ id }),
+      });
+      if (!owned) {
+        return;
+      }
+      const lineIds = (newOrder.lines ?? [])
+        .map((line) => line.id)
+        .filter((lineId) => Number.isInteger(lineId) && lineId > 0);
+      if (lineIds.length > 0) {
+        const ownedLines = await this._dbOrderRepository.manager.find(Line, {
+          where: sessionOwnedWhere<Line>({
+            id: In(lineIds),
+            orderId: id,
+          }),
+          select: ['id'],
+        });
+        if (ownedLines.length !== new Set(lineIds).size) {
+          return;
+        }
+      }
+      for (const line of newOrder.lines ?? []) {
+        line.orderId = id;
+        line.sessionId = getSessionId();
+      }
       await this._dbOrderRepository.save(newOrder);
       return await this.getById(id);
     } catch (error: any) {
@@ -407,9 +487,27 @@ export class OrderRepository implements IOrderRepository {
 
   async delete(id: number): Promise<OrderResponseDTO | void> {
     try {
-      const order = await this.getById(id);
-      if (!order) return;
-      await this._dbOrderRepository.delete(id);
+      const ownedOrder = await this._dbOrderRepository
+        .createQueryBuilder('order')
+        .innerJoinAndSelect('order.client', 'client')
+        .innerJoinAndSelect('order.state', 'state')
+        .innerJoinAndSelect('order.lines', 'line')
+        .innerJoinAndSelect('line.product', 'product')
+        .innerJoinAndSelect('product.productType', 'productType')
+        .where('order.id = :id', { id })
+        .andWhere(sessionOwnedScope('order'), {
+          sessionId: getSessionId(),
+        })
+        .getOne();
+      if (!ownedOrder) return;
+      ownedOrder.lines.forEach(verifyOwnership);
+      const order = this._orderMapper.orderToOrderResponseDTO(ownedOrder);
+      const result = await this._dbOrderRepository.delete(
+        sessionOwnedWhere<Order>({ id }),
+      );
+      if (result.affected === 0) {
+        return;
+      }
       return order;
     } catch (error: any) {
       console.error('Error deleting order: ', error);

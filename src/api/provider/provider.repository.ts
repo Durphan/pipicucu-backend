@@ -4,6 +4,13 @@ import { ProviderSearchResponseDTO } from '../models/DTO/response/providerSearch
 import { ProviderMapper } from '../models/mappers/providerMapper';
 import { ProviderResponseDTO } from '../models/DTO/response/providerResponseDTO';
 import { InternalError } from '../../errors/appError';
+import {
+  getSessionId,
+  sessionOwnedScope,
+  sessionOwnedWhere,
+  sessionScope,
+  sessionWhere,
+} from '../../config/session';
 
 export interface IProviderRepository {
   searchProvider(
@@ -40,6 +47,7 @@ export class ProviderRepository implements IProviderRepository {
       const results = await this._dbProviderRepository
         .createQueryBuilder('provider')
         .where('provider.name ILIKE :search', { search: `%${search}%` })
+        .andWhere(sessionScope('provider'), { sessionId: getSessionId() })
         .orderBy(`provider.${sortField}`, 'ASC')
         .skip((page - 1) * limit)
         .take(limit)
@@ -58,7 +66,9 @@ export class ProviderRepository implements IProviderRepository {
 
   async findById(id: number): Promise<ProviderResponseDTO | void> {
     try {
-      const provider = await this._dbProviderRepository.findOneBy({ id });
+      const provider = await this._dbProviderRepository.findOne({
+        where: sessionWhere<Provider>({ id }),
+      });
       if (!provider) {
         return;
       }
@@ -85,9 +95,16 @@ export class ProviderRepository implements IProviderRepository {
     provider: Provider,
   ): Promise<ProviderResponseDTO | void> {
     try {
+      const where = sessionOwnedWhere<Provider>({ id });
+      const owned = await this._dbProviderRepository.findOne({
+        where,
+      });
+      if (!owned) {
+        return;
+      }
       const existingProvider = await this._dbProviderRepository.update(
-        id,
-        provider,
+        where,
+        { ...provider, sessionId: getSessionId() },
       );
       if (existingProvider.affected === 0) {
         return;
@@ -95,6 +112,9 @@ export class ProviderRepository implements IProviderRepository {
       const updatedProvider = await this._dbProviderRepository
         .createQueryBuilder('provider')
         .where('provider.id = :id', { id })
+        .andWhere(sessionOwnedScope('provider'), {
+          sessionId: getSessionId(),
+        })
         .getOne();
       if (!updatedProvider) {
         return;
@@ -112,6 +132,7 @@ export class ProviderRepository implements IProviderRepository {
         .createQueryBuilder('provider')
         .leftJoin('provider.purchases', 'purchase')
         .where('provider.id = :id', { id })
+        .andWhere(sessionScope('provider'), { sessionId: getSessionId() })
         .andWhere('purchase.id IS NOT NULL')
         .getCount();
       return count > 0;
@@ -123,11 +144,15 @@ export class ProviderRepository implements IProviderRepository {
 
   async delete(id: number): Promise<ProviderResponseDTO | void> {
     try {
-      const existingProvider = await this._dbProviderRepository.findOneBy({
-        id,
+      const where = sessionOwnedWhere<Provider>({ id });
+      const existingProvider = await this._dbProviderRepository.findOne({
+        where,
       });
       if (existingProvider) {
-        await this._dbProviderRepository.delete(id);
+        const result = await this._dbProviderRepository.delete(where);
+        if (result.affected === 0) {
+          return;
+        }
         return this._providerMapper.toResponseDTO(existingProvider);
       }
       return;

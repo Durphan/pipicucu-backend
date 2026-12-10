@@ -84,6 +84,9 @@ export class UpdatePurchaseStrategy extends BasePurchaseStrategy {
     if (!dto.purchaseItems || dto.purchaseItems.length === 0) {
       throw new ValidationError('Purchase must have at least one item');
     }
+    if (!(await this._repository.isOwnedByCurrentSession(id))) {
+      throw new NotFoundError(`Purchase with id ${id} not found`);
+    }
     const { units, ingredients } = await this.loadCommonData();
 
     const existingItems = await this._repository.findItemsByPurchaseId(id);
