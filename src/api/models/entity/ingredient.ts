@@ -17,6 +17,7 @@ interface IIngredient {
   name: string;
   unitId: number;
   lossFactor: number;
+  cost?: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -42,6 +43,15 @@ export class Ingredient implements IIngredient {
     type: 'numeric',
     precision: 10,
     scale: 2,
+    nullable: true,
+    default: 0,
+  })
+  cost?: number;
+
+  @Column({
+    type: 'numeric',
+    precision: 10,
+    scale: 2,
     default: 0,
     transformer: {
       from: (value: string) => parseFloat(value),
@@ -60,12 +70,13 @@ export class Ingredient implements IIngredient {
   })
   updatedAt!: Date;
 
-  // Relación muchos-a-uno con Unit
+  @Column({ type: 'uuid', nullable: true })
+  sessionId?: string;
+
   @ManyToOne(() => Unit, (unit) => unit.ingredients, { nullable: false })
   @JoinColumn({ name: 'unitId' })
   unit!: Unit;
 
-  // Relación uno-a-muchos con RecipeIngredient
   @OneToMany(
     () => RecipeIngredient,
     (recipeIngredient) => recipeIngredient.ingredient,
@@ -73,7 +84,6 @@ export class Ingredient implements IIngredient {
   )
   recipeIngredient!: RecipeIngredient[];
 
-  // Relación uno-a-muchos con StockMovement
   @OneToMany(
     () => StockMovement,
     (stockMovement) => stockMovement.ingredient,
@@ -81,7 +91,6 @@ export class Ingredient implements IIngredient {
   )
   stockMovements!: StockMovement[];
 
-  // Relación uno-a-muchos con PurchaseItem
   @OneToMany(() => PurchaseItem, (purchaseItem) => purchaseItem.ingredient, {})
   purchaseItems!: PurchaseItem[];
 }

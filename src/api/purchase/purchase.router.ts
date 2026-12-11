@@ -3,13 +3,6 @@ import { purchaseController } from '../../config';
 
 const PATH = '/purchase';
 
-/**
- * @swagger
- * tags:
- *   name: Purchases
- *   description: Purchase management endpoints
- */
-
 export const purchaseRouter = (controller = purchaseController): Router => {
   const router: Router = Router();
 
@@ -39,19 +32,19 @@ export const purchaseRouter = (controller = purchaseController): Router => {
    *                 unitId: 1
    *                 unitQuantity: 1.00
    *     responses:
-   *       201:
-   *         description: Purchase created successfully
-   *         content:
-   *           application/json:
-   *             schema:
-   *               $ref: '#/components/schemas/PurchaseResponseDTO'
-   *       400:
-   *         description: Bad request
-   *         content:
-   *           application/json:
-   *             schema:
-   *               $ref: '#/components/schemas/ErrorResponse'
-   */
+    *       201:
+    *         description: Purchase created successfully
+    *         content:
+    *           application/json:
+    *             schema:
+    *               $ref: '#/components/schemas/PurchaseResponseDTO'
+    *       400:
+    *         $ref: '#/components/responses/ValidationError'
+    *       404:
+    *         $ref: '#/components/responses/NotFoundError'
+    *       500:
+    *         $ref: '#/components/responses/ErrorResponse'
+    */
   router.post(`${PATH}`, (req, res, next) =>
     controller.createPurchase(req, res, next),
   );
@@ -95,7 +88,9 @@ export const purchaseRouter = (controller = purchaseController): Router => {
    *             example:
    *               purchases:
    *                 - id: 1
-   *                   providerId: 1
+   *                   provider:
+   *                     id: 1
+   *                     name: "ABC Supplies"
    *                   createdAt: "2023-01-01T00:00:00Z"
    *                   updatedAt: "2023-01-01T00:00:00Z"
    *                   purchaseItems: []
@@ -168,20 +163,20 @@ export const purchaseRouter = (controller = purchaseController): Router => {
    *         application/json:
    *           schema:
    *             $ref: '#/components/schemas/UpdatePurchaseDto'
-   *     responses:
-   *       200:
-   *         description: Purchase updated successfully
-   *         content:
-   *           application/json:
-   *             schema:
-   *               $ref: '#/components/schemas/PurchaseResponseDTO'
-   *       404:
-   *         description: Purchase not found
-   *         content:
-   *           application/json:
-   *             schema:
-   *               $ref: '#/components/schemas/ErrorResponse'
-   */
+    *     responses:
+    *       200:
+    *         description: Purchase updated successfully
+    *         content:
+    *           application/json:
+    *             schema:
+    *               $ref: '#/components/schemas/PurchaseResponseDTO'
+    *       400:
+    *         $ref: '#/components/responses/ValidationError'
+    *       404:
+    *         $ref: '#/components/responses/NotFoundError'
+    *       500:
+    *         $ref: '#/components/responses/ErrorResponse'
+    */
   router.put(`${PATH}/:id`, (req, res, next) => {
     controller.updatePurchase(req, res, next);
   });

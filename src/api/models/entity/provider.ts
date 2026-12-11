@@ -25,10 +25,16 @@ export class Provider implements IProvider {
   @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
   createdAt!: Date;
 
-  @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP', onUpdate: 'CURRENT_TIMESTAMP' })
+  @Column({
+    type: 'timestamp',
+    default: () => 'CURRENT_TIMESTAMP',
+    onUpdate: 'CURRENT_TIMESTAMP',
+  })
   updatedAt!: Date;
 
-  // Relación uno-a-muchos con Purchase
+  @Column({ type: 'uuid', nullable: true })
+  sessionId?: string;
+
   @OneToMany(() => Purchase, (purchase) => purchase.provider, {})
   purchases!: Purchase[];
 }

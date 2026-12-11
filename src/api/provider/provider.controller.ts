@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { IProviderService } from './provider.service';
 import { ProviderRequestDTO } from '../models/DTO/request/providerRequestDTO';
+import { ValidationError } from '../../errors/appError';
 
 export class ProviderController {
   constructor(
@@ -22,7 +23,7 @@ export class ProviderController {
     try {
       const id = Number(req.params.id);
       if (isNaN(id)) {
-        throw new Error('Invalid provider ID');
+        throw new ValidationError('Invalid provider ID');
       }
       const provider = await this.providerService.getProviderById(id);
       if (provider) {
@@ -55,7 +56,7 @@ export class ProviderController {
     try {
       const id = Number(req.params.id);
       if (isNaN(id)) {
-        throw new Error('Invalid provider ID');
+        throw new ValidationError('Invalid provider ID');
       }
       const providerRequestDTO = req.body as unknown as ProviderRequestDTO;
       const updatedProvider = await this.providerService.updateProvider(

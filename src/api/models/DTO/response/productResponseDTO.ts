@@ -6,6 +6,7 @@ export class ProductResponseDTO {
   preTaxPrice: number;
   price: number;
   recipeId: number | null;
+  productTypeId: number;
   categoryId: number;
   createdAt: Date;
   updatedAt: Date;
@@ -24,6 +25,7 @@ export class ProductResponseDTO {
         id: number;
         name: string;
         stock: number;
+        cost?: number;
         // price: number;
       };
     }>;
@@ -35,6 +37,7 @@ export class ProductResponseDTO {
     this.preTaxPrice = product.preTaxPrice;
     this.price = product.price;
     this.recipeId = product.recipeId;
+    this.productTypeId = product.productTypeId;
     this.categoryId = product.categoryId;
     this.createdAt = product.createdAt;
     this.updatedAt = product.updatedAt;
@@ -53,6 +56,7 @@ export class ProductResponseDTO {
             id: ingredientsList.ingredient.id,
             name: ingredientsList.ingredient.name,
             stock: ingredientsList.ingredient.stock,
+            cost: ingredientsList.ingredient.cost,
           },
         })),
       };

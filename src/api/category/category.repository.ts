@@ -1,43 +1,46 @@
 import { Repository } from 'typeorm';
 import { Category } from '../models/entity';
-import { HttpError } from '../../errors/httpError';
+import { InternalError } from '../../errors/appError';
+import {
+  getSessionId,
+  sessionOwnedWhere,
+  sessionWhere,
+} from '../../config/session';
 
 export interface ICategoryRepository {
-  findById(id: number): Promise<Category>;
+  findById(id: number): Promise<Category | void>;
   findAll(): Promise<Category[]>;
   create(category: Category): Promise<Category>;
-  update(id: number, category: Partial<Category>): Promise<Category>;
-  delete(id: number): Promise<void>;
+  update(id: number, category: Partial<Category>): Promise<Category | void>;
+  delete(id: number): Promise<Category | void>;
 }
 
 export class CategoryRepository implements ICategoryRepository {
   constructor(private readonly dbCategoryRepository: Repository<Category>) {}
 
-  async findById(id: number): Promise<Category> {
+  async findById(id: number): Promise<Category | void> {
     try {
-      const category = await this.dbCategoryRepository.findOneBy({ id });
+      const category = await this.dbCategoryRepository.findOne({
+        where: sessionWhere<Category>({ id }),
+      });
       if (!category) {
-        throw new HttpError(404, `Category with id ${id} not found`);
+        return;
       }
       return category;
     } catch (error: any) {
       console.error(`Error finding category with id ${id}:`, error);
-      throw new HttpError(
-        error.state || 500,
-        error.message || 'Failed to find category by ID',
-      );
+      throw new InternalError('Failed to find category by ID');
     }
   }
 
   async findAll(): Promise<Category[]> {
     try {
-      return await this.dbCategoryRepository.find();
+      return await this.dbCategoryRepository.find({
+        where: sessionWhere<Category>({}),
+      });
     } catch (error: any) {
       console.error('Error finding all categories:', error);
-      throw new HttpError(
-        error.state || 500,
-        error.message || 'Failed to find categories',
-      );
+      throw new InternalError('Failed to find categories');
     }
   }
 
@@ -47,37 +50,42 @@ export class CategoryRepository implements ICategoryRepository {
       return await this.dbCategoryRepository.save(newCategory);
     } catch (error: any) {
       console.error('Error creating category:', error);
-      throw new HttpError(
-        error.state || 500,
-        error.message || 'Failed to create category',
-      );
+      throw new InternalError('Failed to create category');
     }
   }
 
-  async update(id: number, category: Partial<Category>): Promise<Category> {
+  async update(
+    id: number,
+    category: Partial<Category>,
+  ): Promise<Category | void> {
     try {
-      await this.dbCategoryRepository.update(id, category);
-      const updatedCategory = await this.findById(id);
-      return updatedCategory;
+      const where = sessionOwnedWhere<Category>({ id });
+      const result = await this.dbCategoryRepository.update(where, {
+        ...category,
+        sessionId: getSessionId(),
+      });
+      if (result.affected === 0) {
+        return;
+      }
+      return (await this.dbCategoryRepository.findOne({ where })) ?? undefined;
     } catch (error: any) {
       console.error(`Error updating category with id ${id}:`, error);
-      throw new HttpError(
-        error.state || 500,
-        error.message || 'Failed to update category',
-      );
+      throw new InternalError('Failed to update category');
     }
   }
 
-  async delete(id: number): Promise<void> {
+  async delete(id: number): Promise<Category | void> {
     try {
-      const category = await this.findById(id);
+      const where = sessionOwnedWhere<Category>({ id });
+      const category = await this.dbCategoryRepository.findOne({ where });
+      if (!category) {
+        return;
+      }
       await this.dbCategoryRepository.remove(category);
+      return category;
     } catch (error: any) {
       console.error(`Error deleting category with id ${id}:`, error);
-      throw new HttpError(
-        error.state || 500,
-        error.message || 'Failed to delete category',
-      );
+      throw new InternalError('Failed to delete category');
     }
   }
 }

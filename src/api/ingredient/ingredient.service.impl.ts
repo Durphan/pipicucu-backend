@@ -4,6 +4,7 @@ import { IngredientSearchResponseDTO } from '../models/DTO/response/ingredientSe
 import { IngredientMapper } from '../models/mappers/ingredientMapper';
 import { IIngredientRepository } from './ingredient.repository';
 import { IIngredientService } from './ingredient.service';
+import { NotFoundError } from '../../errors/appError';
 import logger from '../../config/logger';
 import { Unit } from '../models/entity';
 
@@ -32,6 +33,9 @@ export class IngredientService implements IIngredientService {
   async getIngredientById(id: number): Promise<IngredientResponseDTO | void> {
     try {
       const ingredient = await this._repository.findById(id);
+      if (!ingredient) {
+        throw new NotFoundError(`Ingredient with id ${id} not found`);
+      }
       return ingredient;
     } catch (error: any) {
       logger.error('Error fetching ingredient by ID', {
@@ -70,6 +74,9 @@ export class IngredientService implements IIngredientService {
       const updatedIngredient =
         this._ingredientMapper.requestDTOToEntity(requestDTO);
       const ingredient = await this._repository.update(id, updatedIngredient);
+      if (!ingredient) {
+        throw new NotFoundError(`Ingredient with id ${id} not found`);
+      }
       return ingredient;
     } catch (error: any) {
       logger.error('Error updating ingredient', {
@@ -84,6 +91,9 @@ export class IngredientService implements IIngredientService {
   async deleteIngredient(id: number): Promise<IngredientResponseDTO | void> {
     try {
       const ingredient = await this._repository.findById(id);
+      if (!ingredient) {
+        throw new NotFoundError(`Ingredient with id ${id} not found`);
+      }
       await this._repository.delete(id);
       return ingredient;
     } catch (error: any) {

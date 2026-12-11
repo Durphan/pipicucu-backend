@@ -3,6 +3,7 @@ import { CategoryRequestDTO } from '../models/DTO/request/categoryRequestDTO';
 import { CategoryResponseDTO } from '../models/DTO/response/categoryResponseDTO';
 import { ICategoryRepository } from './category.repository';
 import { ICategoryService } from './category.service';
+import { NotFoundError } from '../../errors/appError';
 
 export class CategoryService implements ICategoryService {
   constructor(private readonly _categoryRepository: ICategoryRepository) {}
@@ -21,15 +22,29 @@ export class CategoryService implements ICategoryService {
 
   async findById(id: number): Promise<CategoryResponseDTO> {
     const category = await this._categoryRepository.findById(id);
+    if (!category) {
+      throw new NotFoundError(`Category with id ${id} not found`);
+    }
     return new CategoryResponseDTO(category);
   }
 
-  async update(id: number, categoryRequest: CategoryRequestDTO): Promise<CategoryResponseDTO> {
-    const updatedCategory = await this._categoryRepository.update(id, { name: categoryRequest.name });
+  async update(
+    id: number,
+    categoryRequest: CategoryRequestDTO,
+  ): Promise<CategoryResponseDTO> {
+    const updatedCategory = await this._categoryRepository.update(id, {
+      name: categoryRequest.name,
+    });
+    if (!updatedCategory) {
+      throw new NotFoundError(`Category with id ${id} not found`);
+    }
     return new CategoryResponseDTO(updatedCategory);
   }
 
   async delete(id: number): Promise<void> {
-    await this._categoryRepository.delete(id);
+    const category = await this._categoryRepository.delete(id);
+    if (!category) {
+      throw new NotFoundError(`Category with id ${id} not found`);
+    }
   }
 }

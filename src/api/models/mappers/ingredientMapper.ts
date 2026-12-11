@@ -21,7 +21,12 @@ export interface IIngredientSearchMapper {
   ): IngredientSearchResponseDTO;
 }
 
-export class IngredientMapper implements IIngredientEntityMapper, IIngredientResponseMapper, IIngredientSearchMapper {
+export class IngredientMapper
+  implements
+    IIngredientEntityMapper,
+    IIngredientResponseMapper,
+    IIngredientSearchMapper
+{
   public toResponseDTO(ingredient: Ingredient): IngredientResponseDTO {
     return new IngredientResponseDTO(ingredient);
   }
@@ -31,7 +36,8 @@ export class IngredientMapper implements IIngredientEntityMapper, IIngredientRes
     ingredient.name = requestDTO.name;
     ingredient.unitId = requestDTO.unitId;
     ingredient.lossFactor = requestDTO.lossFactor;
-    // ingredient.price = requestDTO.price;
+    ingredient.cost = requestDTO.cost;
+    ingredient.stock = requestDTO.stock;
     return ingredient;
   }
 
@@ -39,8 +45,24 @@ export class IngredientMapper implements IIngredientEntityMapper, IIngredientRes
     const entity = new Ingredient();
     entity.id = ingredient.id;
     entity.name = ingredient.name;
-    // entity.price = ingredient.price;
+    entity.cost = ingredient.cost;
+    entity.lossFactor = ingredient.lossFactor;
+    entity.stock = ingredient.stock;
+    entity.unitId = ingredient.unit.id;
     return entity;
+  }
+
+  public toRequestDTO(
+    responseDTO: IngredientResponseDTO,
+  ): IngredientRequestDTO {
+    const requestDTO = new IngredientRequestDTO(
+      responseDTO.name,
+      responseDTO.unit.id,
+      responseDTO.lossFactor,
+      responseDTO.stock,
+      responseDTO.cost,
+    );
+    return requestDTO;
   }
 
   public createSearchToIngredientSearchDTO(

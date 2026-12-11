@@ -8,13 +8,6 @@ export const categoryRouter = (controller = categoryController): Router => {
 
   /**
    * @swagger
-   * tags:
-   *   name: Categories
-   *   description: Category management endpoints
-   */
-
-  /**
-   * @swagger
    * /api/categories:
    *   post:
    *     summary: Create a new category
@@ -27,18 +20,16 @@ export const categoryRouter = (controller = categoryController): Router => {
    *             $ref: '#/components/schemas/CategoryRequest'
    *           example:
    *             name: "Pizzas"
-   *     responses:
-   *       201:
-   *         description: Category created successfully
-   *         content:
-   *           application/json:
-   *             schema:
-   *               $ref: '#/components/schemas/CategoryResponse'
-   *       400:
-   *         $ref: '#/components/responses/ValidationError'
-   *       500:
-   *         $ref: '#/components/responses/ErrorResponse'
-   */
+    *     responses:
+    *       201:
+    *         description: Category created successfully
+    *         content:
+    *           application/json:
+    *             schema:
+    *               $ref: '#/components/schemas/CategoryResponse'
+    *       500:
+    *         $ref: '#/components/responses/ErrorResponse'
+    */
   router.post(`${PATH}`, (req, res, next) =>
     controller.create(req, res, next),
   );
@@ -78,18 +69,24 @@ export const categoryRouter = (controller = categoryController): Router => {
    *         schema:
    *           type: integer
    *         description: Category ID
-   *     responses:
-   *       200:
-   *         description: Category retrieved successfully
-   *         content:
-   *           application/json:
-   *             schema:
-   *               $ref: '#/components/schemas/CategoryResponse'
-   *       404:
-   *         $ref: '#/components/responses/NotFoundError'
-   *       500:
-   *         $ref: '#/components/responses/ErrorResponse'
-   */
+    *     responses:
+    *       200:
+    *         description: Category retrieved successfully
+    *         content:
+    *           application/json:
+    *             schema:
+    *               $ref: '#/components/schemas/CategoryResponse'
+    *       400:
+    *         description: Invalid category ID
+    *         content:
+    *           application/json:
+    *             schema:
+    *               $ref: '#/components/schemas/ErrorResponse'
+    *       404:
+    *         $ref: '#/components/responses/NotFoundError'
+    *       500:
+    *         $ref: '#/components/responses/ErrorResponse'
+    */
   router.get(`${PATH}/:id`, (req, res, next) =>
     controller.findById(req, res, next),
   );
@@ -122,13 +119,11 @@ export const categoryRouter = (controller = categoryController): Router => {
    *           application/json:
    *             schema:
    *               $ref: '#/components/schemas/CategoryResponse'
-   *       404:
-   *         $ref: '#/components/responses/NotFoundError'
-   *       400:
-   *         $ref: '#/components/responses/ValidationError'
-   *       500:
-   *         $ref: '#/components/responses/ErrorResponse'
-   */
+    *       404:
+    *         $ref: '#/components/responses/NotFoundError'
+    *       500:
+    *         $ref: '#/components/responses/ErrorResponse'
+    */
   router.put(`${PATH}/:id`, (req, res, next) =>
     controller.update(req, res, next),
   );

@@ -21,6 +21,7 @@ interface IOrder {
   subTotal: number;
   total: number;
   taxTotal: number;
+  cost?: number;
   createdAt: Date;
 }
 
@@ -55,10 +56,21 @@ export class Order implements IOrder {
   @Column({ type: 'numeric', precision: 10, scale: 2, nullable: false })
   taxTotal!: number;
 
+  @Column({
+    type: 'numeric',
+    precision: 10,
+    scale: 2,
+    nullable: true,
+    default: 0,
+  })
+  cost?: number;
+
   @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
   createdAt!: Date;
 
-  // Relación muchos-a-uno con Client
+  @Column({ type: 'uuid', nullable: true })
+  sessionId?: string;
+
   @ManyToOne(() => Client, (client) => client.orders, {
     nullable: false,
     eager: true,
@@ -66,12 +78,10 @@ export class Order implements IOrder {
   @JoinColumn({ name: 'clientId' })
   client!: Client;
 
-  // Relación muchos-a-uno con State
   @ManyToOne(() => State, (state) => state.orders, { nullable: false })
   @JoinColumn({ name: 'stateId' })
   state!: State;
 
-  // Relación uno-a-muchos con Line
   @OneToMany(() => Line, (line) => line.order, {
     onDelete: 'CASCADE',
     cascade: ['insert', 'update', 'remove'],

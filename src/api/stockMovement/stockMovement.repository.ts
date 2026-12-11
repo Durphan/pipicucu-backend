@@ -1,82 +1,91 @@
 import { Repository } from 'typeorm';
 import { StockMovement } from '../models/entity';
-import { StockMovementMapper } from '../models/mappers/stockMovementMapper';
-import { StockMovementResponseDTO } from '../models/DTO/response/stockMovementResponseDTO';
-import { StockMovementPaginationDTO } from '../models/DTO/response/stockMovementPaginationDTO';
-import { HttpError } from '../../errors/httpError';
+import { InternalError } from '../../errors/appError';
+import {
+  getSessionId,
+  sessionScope,
+  sessionWhere,
+} from '../../config/session';
 
 export interface IStockMovementRepository {
-  findById(id: number): Promise<StockMovementResponseDTO | void>;
-  create(
-    stockMovement: StockMovement,
-  ): Promise<StockMovementResponseDTO | void>;
+  findById(id: number): Promise<StockMovement | void>;
+  create(stockMovement: StockMovement): Promise<StockMovement | void>;
   findAllPaginated(
     page: number,
     limit: number,
-  ): Promise<StockMovementPaginationDTO>;
+  ): Promise<[StockMovement[], number]>;
 }
 
 export class StockMovementRepository implements IStockMovementRepository {
   constructor(
     private readonly _dbStockMovementRepository: Repository<StockMovement>,
-    private readonly _stockMovementMapper: StockMovementMapper,
   ) {}
 
-  async findById(id: number): Promise<StockMovementResponseDTO | void> {
+  async findById(id: number): Promise<StockMovement | void> {
     try {
-      const stockMovement = await this._dbStockMovementRepository.findOneBy({
-        id,
+      const stockMovement = await this._dbStockMovementRepository.findOne({
+        where: sessionWhere<StockMovement>({ id }),
+        relations: ['ingredient', 'unit', 'stockMovementType'],
       });
       if (!stockMovement) {
-        throw new HttpError(404, `StockMovement with id ${id} not found`);
+        return;
       }
-      return this._stockMovementMapper.toResponseDTO(stockMovement);
+      return stockMovement;
     } catch (error: any) {
       console.error(`Error fetching stockMovement with id ${id}:`, error);
-      throw new HttpError(
-        error.status || 500,
-        error.message || `Could not fetch stockMovement with id ${id}`,
-      );
+      throw new InternalError(`Could not fetch stockMovement`);
     }
   }
 
-  async create(
-    stockMovement: StockMovement,
-  ): Promise<StockMovementResponseDTO | void> {
+  async create(stockMovement: StockMovement): Promise<StockMovement | void> {
     try {
-      const createdStockMovement =
-        await this._dbStockMovementRepository.save(stockMovement);
-      return this._stockMovementMapper.toResponseDTO(createdStockMovement);
+      await this._dbStockMovementRepository.save(stockMovement);
+      const createdStockMovement = await this._dbStockMovementRepository
+        .createQueryBuilder('stockmovement')
+        .leftJoinAndSelect('stockmovement.ingredient', 'ingredient')
+        .leftJoinAndSelect('stockmovement.unit', 'unit')
+        .leftJoinAndSelect(
+          'stockmovement.stockMovementType',
+          'stockmovementType',
+        )
+        .where('stockmovement.id = :id', { id: stockMovement.id })
+        .andWhere(sessionScope('stockmovement'), {
+          sessionId: getSessionId(),
+        })
+        .getOne();
+      if (!createdStockMovement) {
+        throw new InternalError(
+          'Failed to retrieve created stock movement after saving',
+        );
+      }
+      return createdStockMovement;
     } catch (error: any) {
       console.error('Error creating stockMovement:', error);
-      throw new HttpError(
-        error.status || 500,
-        error.message || 'Could not create stockMovement',
-      );
+      throw new InternalError('Could not create stockMovement');
     }
   }
 
   async findAllPaginated(
     page: number,
     limit: number,
-  ): Promise<StockMovementPaginationDTO> {
+  ): Promise<[StockMovement[], number]> {
     try {
-      const stockMovements = await this._dbStockMovementRepository
-        .createQueryBuilder('stockMovement')
+      const [stockMovements, total] = await this._dbStockMovementRepository
+        .createQueryBuilder('stockmovement')
+        .leftJoinAndSelect('stockmovement.ingredient', 'ingredient')
+        .leftJoinAndSelect('stockmovement.unit', 'unit')
+        .leftJoinAndSelect(
+          'stockmovement.stockMovementType',
+          'stockmovementType',
+        )
+        .andWhere(sessionScope('stockmovement'), { sessionId: getSessionId() })
         .skip((page - 1) * limit)
         .take(limit)
         .getManyAndCount();
-      return this._stockMovementMapper.toPaginationDTO(
-        stockMovements,
-        page,
-        limit,
-      );
+      return [stockMovements, total];
     } catch (error: any) {
       console.error('Error fetching paginated stockMovements:', error);
-      throw new HttpError(
-        error.status || 500,
-        error.message || 'Internal Server Error',
-      );
+      throw new InternalError('Internal Server Error');
     }
   }
 }

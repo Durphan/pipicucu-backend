@@ -57,26 +57,25 @@ export class PurchaseItem implements IPurchaseItem {
   })
   updatedAt!: Date;
 
-  // Relación muchos-a-uno con Purchase
+  @Column({ type: 'uuid', nullable: true })
+  sessionId?: string;
+
   @ManyToOne(() => Purchase, (purchase) => purchase.purchaseItems, {
     nullable: false,
   })
   @JoinColumn({ name: 'purchaseId' })
   purchase!: Purchase;
 
-  // Relación muchos-a-uno con Ingredient
   @ManyToOne(() => Ingredient, (ingredient) => ingredient.purchaseItems, {
     nullable: false,
   })
   @JoinColumn({ name: 'ingredientId' })
   ingredient!: Ingredient;
 
-  // Relación muchos-a-uno con Unit
   @ManyToOne(() => Unit, (unit) => unit.purchaseItems, { nullable: false })
   @JoinColumn({ name: 'unitId' })
   unit!: Unit;
 
-  // Relación uno-a-muchos con PurchaseItemTax
   @OneToMany(
     () => PurchaseItemTax,
     (purchaseItemTax) => purchaseItemTax.purchaseItem,

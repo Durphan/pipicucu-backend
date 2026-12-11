@@ -8,11 +8,12 @@
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
     "build": "tsc",
-    "start": "node build/server.js",
+    "start": "node build/src/server.js",
     "start:dev": "nodemon --watch 'src/**/*.ts' --exec 'ts-node' src/server.ts",
     "lint": "eslint 'src/**/*.ts'",
     "typeorm": "ts-node --transpile-only ./node_modules/typeorm/cli.js",
-    "migration:generate": "npm run typeorm -- -d src/config/initializeDatabase.ts migration:generate",
+    "migration:generate": "npm run typeorm -- -d src/config/initializeDatabase.ts migration:generate src/migrations/Migration",
+    "migration:status": "npm run typeorm -- -d src/config/initializeDatabase.ts migration:show",
     "migration:run": "npm run typeorm -- -d src/config/initializeDatabase.ts migration:run",
     "migration:revert": "npm run typeorm -- -d src/config/initializeDatabase.ts migration:revert"
   },
@@ -22,6 +23,7 @@
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.1",
     "@eslint/js": "^9.27.0",
+    "@types/cookie-parser": "^1.4.10",
     "@types/express": "^5.0.1",
     "@types/jest": "^30.0.0",
     "@types/morgan": "^1.9.10",
@@ -39,7 +41,6 @@
     "install": "^0.13.0",
     "jest": "^30.2.0",
     "nodemon": "^3.1.10",
-    "npm": "^11.3.0",
     "prettier": "^3.5.3",
     "ts-jest": "^29.4.4",
     "ts-node": "^10.9.2",
@@ -48,6 +49,7 @@
   "dependencies": {
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.2",
+    "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
     "morgan": "^1.10.1",
     "pg": "^8.16.0",
@@ -77,5 +79,22 @@
     "setupFilesAfterEnv": [
       "<rootDir>/tests/setup.ts"
     ]
+  },
+  "allowScripts": {
+    "@scarf/scarf@1.4.0": true,
+    "@parcel/watcher@2.6.0": true
+  },
+  "overrides": {
+    "glob": "^14.0.7",
+    "test-exclude": {
+      "glob": "^7.2.3",
+      "minimatch": "^11.0.10"
+    },
+    "swagger-jsdoc": {
+      "glob": "^7.1.6"
+    },
+    "nodemon": {
+      "minimatch": "^11.0.10"
+    }
   }
 }

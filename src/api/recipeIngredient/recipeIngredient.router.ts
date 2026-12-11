@@ -10,13 +10,6 @@ export const recipeIngredientRouter = (
 
   /**
    * @swagger
-   * tags:
-   *   name: RecipeIngredient
-   *   description: Recipe ingredients management endpoints
-   */
-
-  /**
-   * @swagger
    * /api/recipeIngredient:
    *   get:
    *     summary: Get kitchen board with recipe ingredients

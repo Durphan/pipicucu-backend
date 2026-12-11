@@ -3,13 +3,6 @@ import { unitController } from '../../config';
 
 const PATH = '/unit';
 
-/**
- * @swagger
- * tags:
- *   name: Units
- *   description: Unit management endpoints
- */
-
 export const unitRouter = (controller = unitController): Router => {
   const router: Router = Router();
 
@@ -34,14 +27,12 @@ export const unitRouter = (controller = unitController): Router => {
    *         content:
    *           application/json:
    *             schema:
-   *               $ref: '#/components/schemas/UnitResponseDTO'
-   *       400:
-   *         description: Bad request
-   *         content:
-   *           application/json:
-   *             schema:
-   *               $ref: '#/components/schemas/ErrorResponse'
-   */
+    *               $ref: '#/components/schemas/UnitResponseDTO'
+    *       400:
+    *         $ref: '#/components/responses/ValidationError'
+    *       500:
+    *         $ref: '#/components/responses/ErrorResponse'
+    */
   router.post(`${PATH}`, (req, res, next) =>
     controller.createUnit(req, res, next),
   );
@@ -117,20 +108,20 @@ export const unitRouter = (controller = unitController): Router => {
    *           example:
    *             name: "Updated Kilogram"
    *             factor: 1.5
-   *     responses:
-   *       200:
-   *         description: Unit updated successfully
-   *         content:
-   *           application/json:
-   *             schema:
-   *               $ref: '#/components/schemas/UnitResponseDTO'
-   *       404:
-   *         description: Unit not found
-   *         content:
-   *           application/json:
-   *             schema:
-   *               $ref: '#/components/schemas/ErrorResponse'
-   */
+    *     responses:
+    *       200:
+    *         description: Unit updated successfully
+    *         content:
+    *           application/json:
+    *             schema:
+    *               $ref: '#/components/schemas/UnitResponseDTO'
+    *       400:
+    *         $ref: '#/components/responses/ValidationError'
+    *       404:
+    *         $ref: '#/components/responses/NotFoundError'
+    *       500:
+    *         $ref: '#/components/responses/ErrorResponse'
+    */
   router.put(`${PATH}/:id`, (req, res, next) => {
     controller.updateUnit(req, res, next);
   });

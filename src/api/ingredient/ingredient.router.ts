@@ -8,13 +8,6 @@ export const ingredientRouter = (controller = ingredientController): Router => {
 
   /**
    * @swagger
-   * tags:
-   *   name: Ingredients
-   *   description: Ingredient management endpoints
-   */
-
-  /**
-   * @swagger
    * /api/ingredient:
    *   post:
    *     summary: Create a new ingredient
@@ -29,21 +22,20 @@ export const ingredientRouter = (controller = ingredientController): Router => {
    *             name: "Tomato"
    *             unitId: 1
    *             lossFactor: 0.1
-   *     responses:
-   *       201:
-   *         description: Ingredient created successfully
-   *         content:
-   *           application/json:
-   *             schema:
-   *               $ref: '#/components/schemas/IngredientResponse'
-   *             example:
-   *               id: 1
-   *               name: "Tomato"
-   *       400:
-   *         $ref: '#/components/responses/ValidationError'
-   *       500:
-   *         $ref: '#/components/responses/ErrorResponse'
-   */
+   *             cost: 2.5
+    *     responses:
+    *       201:
+    *         description: Ingredient created successfully
+    *         content:
+    *           application/json:
+    *             schema:
+    *               $ref: '#/components/schemas/IngredientResponse'
+    *             example:
+    *               id: 1
+    *               name: "Tomato"
+    *       500:
+    *         $ref: '#/components/responses/ErrorResponse'
+    */
   router.post(`${PATH}`, (req, res, next) => controller.create(req, res, next));
 
   /**
@@ -71,6 +63,7 @@ export const ingredientRouter = (controller = ingredientController): Router => {
    *               name: "Tomato"
    *               unitId: 1
    *               lossFactor: 0.1
+   *               cost: 2.5
    *               stock: 100.0
    *               createdAt: "2023-01-01T00:00:00Z"
    *               updatedAt: "2023-01-01T00:00:00Z"
@@ -106,6 +99,7 @@ export const ingredientRouter = (controller = ingredientController): Router => {
    *             name: "Updated Tomato"
    *             unitId: 1
    *             lossFactor: 0.05
+   *             cost: 3.0
    *     responses:
    *       200:
    *         description: Ingredient updated successfully
@@ -118,16 +112,21 @@ export const ingredientRouter = (controller = ingredientController): Router => {
    *               name: "Updated Tomato"
    *               unitId: 1
    *               lossFactor: 0.05
+   *               cost: 3.0
    *               stock: 100.0
    *               createdAt: "2023-01-01T00:00:00Z"
    *               updatedAt: "2023-01-01T00:00:00Z"
-   *       404:
-   *         $ref: '#/components/responses/NotFoundError'
-   *       400:
-   *         $ref: '#/components/responses/ValidationError'
-   *       500:
-   *         $ref: '#/components/responses/ErrorResponse'
-   */
+    *       404:
+    *         $ref: '#/components/responses/NotFoundError'
+    *       400:
+    *         description: Validation error
+    *         content:
+    *           application/json:
+    *             schema:
+    *               $ref: '#/components/schemas/ErrorResponse'
+    *       500:
+    *         $ref: '#/components/responses/ErrorResponse'
+    */
   router.patch(`${PATH}/:id`, (req, res, next) =>
     controller.update(req, res, next),
   );
@@ -145,14 +144,18 @@ export const ingredientRouter = (controller = ingredientController): Router => {
    *         schema:
    *           type: integer
    *         description: Ingredient ID
-   *     responses:
-   *       204:
-   *         description: Ingredient deleted successfully
-   *       404:
-   *         $ref: '#/components/responses/NotFoundError'
-   *       500:
-   *         $ref: '#/components/responses/ErrorResponse'
-   */
+    *     responses:
+    *       200:
+    *         description: Ingredient deleted successfully
+    *         content:
+    *           application/json:
+    *             schema:
+    *               $ref: '#/components/schemas/IngredientResponse'
+    *       404:
+    *         $ref: '#/components/responses/NotFoundError'
+    *       500:
+    *         $ref: '#/components/responses/ErrorResponse'
+    */
   router.delete(`${PATH}/:id`, (req, res, next) =>
     controller.delete(req, res, next),
   );
@@ -202,6 +205,7 @@ export const ingredientRouter = (controller = ingredientController): Router => {
    *                 name: "Tomato"
    *                 unitId: 1
    *                 lossFactor: 0.1
+   *                 cost: 2.5
    *                 stock: 100.0
    *                 createdAt: "2023-01-01T00:00:00Z"
    *                 updatedAt: "2023-01-01T00:00:00Z"

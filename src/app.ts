@@ -1,8 +1,10 @@
-import express from 'express';
+import express, { Request, Response } from 'express';
 import morgan from 'morgan';
 import cors from 'cors';
+import cookieParser from 'cookie-parser';
+import config from './config/config';
 
-import { errorHandler } from './middlewares/errorHandler';
+import { errorHandler, notFoundHandler } from './middlewares/errorHandler';
 import { clientRouter } from './api/client/client.router';
 import { productRouter } from './api/product/product.router';
 import { ingredientRouter } from './api/ingredient/ingredient.router';
@@ -14,21 +16,28 @@ import { purchaseRouter } from './api/purchase/purchase.router';
 import { providerRouter } from './api/provider/provider.router';
 import { unitRouter } from './api/unit/unit.router';
 import { stockMovementRouter } from './api/stockMovement/stockMovement.router';
+import { metricsRouter } from './api/metrics/metrics.router';
 import { swaggerUi, specs } from './config/swagger';
+import { metricsController } from './config/inject';
+import { sessionMiddleware } from './middlewares/sessionMiddleware';
 
 const app = express();
 
-// Request logging
 app.use(morgan('combined'));
+
+app.use(cookieParser(config.secretKey));
 
 app.use(express.json());
 
 app.use(cors());
 
-// Swagger documentation
+app.use('/health', (_req: Request, res: Response) => {
+  res.sendStatus(200);
+});
+
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(specs));
 
-// Routes
+app.use('/api', sessionMiddleware());
 app.use('/api', recipeIngredientRouter());
 app.use('/api', orderRouter());
 app.use('/api', clientRouter());
@@ -40,8 +49,10 @@ app.use('/api', purchaseRouter());
 app.use('/api', providerRouter());
 app.use('/api', unitRouter());
 app.use('/api', stockMovementRouter());
+app.use('/api', metricsRouter(metricsController));
 
-// Global error handler (should be after routes)
+app.use(notFoundHandler);
+
 app.use(errorHandler);
 
 export default app;

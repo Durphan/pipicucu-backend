@@ -1,6 +1,7 @@
 import { NextFunction, Request, Response } from 'express';
 import { ICategoryService } from './category.service';
 import { CategoryRequestDTO } from '../models/DTO/request/categoryRequestDTO';
+import { ValidationError } from '../../errors/appError';
 
 export class CategoryController {
   constructor(private readonly categoryService: ICategoryService) {}
@@ -28,8 +29,7 @@ export class CategoryController {
     try {
       const id = Number(req.params.id);
       if (isNaN(id)) {
-        res.status(400).send('Invalid category ID');
-        return;
+        throw new ValidationError('Invalid category ID');
       }
       const category = await this.categoryService.findById(id);
       res.status(200).json(category);

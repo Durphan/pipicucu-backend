@@ -1,5 +1,6 @@
 import swaggerJSDoc from 'swagger-jsdoc';
 import swaggerUi from 'swagger-ui-express';
+import config from './config';
 
 const options = {
   definition: {
@@ -12,16 +13,31 @@ const options = {
     servers: [
       {
         url: 'http://localhost:9091',
-        description: 'Development server',
+        description: 'Local / Docker Compose',
+      },
+      ...(config.prodUrl && config.prodUrl !== 'Production URL not set'
+        ? [{ url: config.prodUrl, description: 'Production' }]
+        : []),
+    ],
+    tags: [
+      { name: 'Categories', description: 'Category management endpoints' },
+      { name: 'Clients', description: 'Client management endpoints' },
+      { name: 'Ingredients', description: 'Ingredient management endpoints' },
+      { name: 'Metrics', description: 'Metrics endpoints' },
+      { name: 'Orders', description: 'Order management endpoints' },
+      { name: 'Preparations', description: 'Order line/preparation management endpoints' },
+      { name: 'Products', description: 'Product management endpoints' },
+      { name: 'Providers', description: 'Provider management endpoints' },
+      { name: 'Purchases', description: 'Purchase management endpoints' },
+      {
+        name: 'RecipeIngredient',
+        description: 'Recipe ingredients management endpoints',
       },
       {
-        url: 'http://localhost:3000',
-        description: 'Docker compose',
+        name: 'StockMovements',
+        description: 'Stock movement management endpoints',
       },
-      {
-        url: 'https://api.pipicucu.vmdigitai.com',
-        description: 'Prod',
-      },
+      { name: 'Units', description: 'Unit management endpoints' },
     ],
     components: {
       responses: {
@@ -44,10 +60,7 @@ const options = {
           content: {
             'application/json': {
               schema: {
-                type: 'object',
-                properties: {
-                  message: { type: 'string', example: 'Resource not found' },
-                },
+                $ref: '#/components/schemas/ErrorResponse',
               },
             },
           },
@@ -82,17 +95,28 @@ const options = {
             name: { type: 'string', example: 'Juan Pérez' },
             phoneNumber: { type: 'string', example: '123456789' },
             address: { type: 'string', example: 'Calle Principal 123' },
-            facebookusername: { type: 'string', example: 'juanperez' },
-            instagramusername: { type: 'string', example: 'juanperez_ig' },
+            facebookusername: {
+              type: 'string',
+              nullable: true,
+              example: 'juanperez',
+            },
+            instagramusername: {
+              type: 'string',
+              nullable: true,
+              example: 'juanperez_ig',
+            },
           },
         },
         ProductRequestDTO: {
           type: 'object',
-          required: ['category', 'name', 'price', 'ingredients'],
+          description:
+            'Request body for creating a product. Optional fields productTypeId and parentProductId enable custom product creation, defaulting to null if not provided.',
+          required: ['category', 'name', 'preTaxPrice', 'price', 'ingredients'],
           properties: {
             category: { type: 'number', example: 1 },
             name: { type: 'string', example: 'Pizza Margherita' },
-            price: { type: 'number', example: 10.99 },
+            preTaxPrice: { type: 'number', example: 10.99 },
+            price: { type: 'number', example: 12.99 },
             ingredients: {
               type: 'array',
               items: {
@@ -102,6 +126,20 @@ const options = {
                   quantity: { type: 'number', example: 2 },
                 },
               },
+            },
+            productTypeId: {
+              type: 'number',
+              nullable: true,
+              example: 1,
+              description:
+                'Optional field for custom product type, enabling custom product creation. Defaults to 1.',
+            },
+            parentProductId: {
+              type: 'number',
+              nullable: true,
+              example: null,
+              description:
+                'Optional field for parent product in custom products, enabling custom product creation. Defaults to null.',
             },
           },
         },
@@ -117,6 +155,63 @@ const options = {
           properties: {
             id: { type: 'number', example: 1 },
             name: { type: 'string', example: 'Pizzas' },
+          },
+        },
+        LineResponse: {
+          type: 'object',
+          properties: {
+            id: { type: 'number', example: 1 },
+            order: {
+              type: 'object',
+              properties: {
+                id: { type: 'number', example: 1 },
+                clientName: { type: 'string', example: 'Juan Pérez' },
+              },
+            },
+            product: {
+              type: 'object',
+              properties: {
+                id: { type: 'number', example: 1 },
+                name: { type: 'string', example: 'Pizza Margherita' },
+                price: { type: 'number', example: 12.99 },
+              },
+            },
+            quantity: { type: 'number', example: 2 },
+            totalPrice: { type: 'number', example: 25.98 },
+          },
+        },
+        RecipeIngredientResponse: {
+          type: 'object',
+          properties: {
+            page: { type: 'number', example: 1 },
+            limit: { type: 'number', example: 10 },
+            total: { type: 'number', example: 5 },
+            data: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  product: {
+                    type: 'object',
+                    properties: {
+                      id: { type: 'number', example: 1 },
+                      name: { type: 'string', example: 'Pizza Margherita' },
+                    },
+                  },
+                  orderId: { type: 'number', example: 1 },
+                  ingredientsIds: {
+                    type: 'array',
+                    items: { type: 'number' },
+                    example: [1, 2],
+                  },
+                  ingredientsNames: {
+                    type: 'array',
+                    items: { type: 'string' },
+                    example: ['Tomato', 'Cheese'],
+                  },
+                },
+              },
+            },
           },
         },
         ErrorResponse: {
@@ -178,7 +273,13 @@ const options = {
           properties: {
             id: { type: 'number', example: 1 },
             purchaseId: { type: 'number', example: 1 },
-            ingredientId: { type: 'number', example: 1 },
+            ingredient: {
+              type: 'object',
+              properties: {
+                id: { type: 'number', example: 1 },
+                name: { type: 'string', example: 'Tomato' },
+              },
+            },
             cost: { type: 'number', example: 10.5 },
             quantity: { type: 'number', example: 100.0 },
             unitId: { type: 'number', example: 1 },
@@ -199,7 +300,13 @@ const options = {
           type: 'object',
           properties: {
             id: { type: 'number', example: 1 },
-            providerId: { type: 'number', example: 1 },
+            provider: {
+              type: 'object',
+              properties: {
+                id: { type: 'number', example: 1 },
+                name: { type: 'string', example: 'ABC Supplies' },
+              },
+            },
             createdAt: {
               type: 'string',
               format: 'date-time',
@@ -311,12 +418,12 @@ const options = {
         },
         IngredientRequest: {
           type: 'object',
-          required: ['name', 'price', 'unitId', 'lossFactor'],
+          required: ['name', 'unitId', 'lossFactor'],
           properties: {
             name: { type: 'string', example: 'Tomato' },
-            price: { type: 'number', example: 2.5 },
             unitId: { type: 'number', example: 1 },
             lossFactor: { type: 'number', example: 0.1 },
+            cost: { type: 'number', example: 2.5 },
           },
         },
         IngredientResponse: {
@@ -326,6 +433,8 @@ const options = {
             name: { type: 'string', example: 'Tomato' },
             unitId: { type: 'number', example: 1 },
             lossFactor: { type: 'number', example: 0.1 },
+            cost: { type: 'number', example: 2.5 },
+            stock: { type: 'number', example: 100.0 },
             createdAt: {
               type: 'string',
               format: 'date-time',
@@ -340,6 +449,8 @@ const options = {
         },
         ProductRequest: {
           type: 'object',
+          description:
+            'Request body for creating a product. Optional fields productTypeId and parentProductId enable custom product creation, defaulting to null if not provided.',
           required: ['category', 'name', 'preTaxPrice', 'price', 'ingredients'],
           properties: {
             category: { type: 'number', example: 1 },
@@ -356,6 +467,20 @@ const options = {
                 },
               },
             },
+            productTypeId: {
+              type: 'number',
+              nullable: true,
+              example: 1,
+              description:
+                'Optional field for custom product type, enabling custom product creation. Defaults to 1.',
+            },
+            parentProductId: {
+              type: 'number',
+              nullable: true,
+              example: null,
+              description:
+                'Optional field for parent product in custom products, enabling custom product creation. Defaults to null.',
+            },
           },
         },
         ProductResponse: {
@@ -366,7 +491,10 @@ const options = {
             preTaxPrice: { type: 'number', example: 10.99 },
             price: { type: 'number', example: 12.99 },
             recipeId: { type: 'number', nullable: true, example: 1 },
+            productTypeId: { type: 'number', example: 1 },
             categoryId: { type: 'number', example: 1 },
+            maxPrepareable: { type: 'number', example: 50 },
+            cost: { type: 'number', example: 5.75 },
             createdAt: {
               type: 'string',
               format: 'date-time',
@@ -389,6 +517,7 @@ const options = {
               nullable: true,
               properties: {
                 id: { type: 'number', example: 1 },
+                cost: { type: 'number', example: 5.75 },
                 ingredients: {
                   type: 'array',
                   items: {
@@ -401,6 +530,7 @@ const options = {
                         properties: {
                           id: { type: 'number', example: 1 },
                           name: { type: 'string', example: 'Tomato' },
+                          stock: { type: 'number', example: 100.0 },
                         },
                       },
                     },
@@ -412,10 +542,20 @@ const options = {
         },
         OrderRequest: {
           type: 'object',
-          required: ['client', 'deliveryTime', 'contactMethod', 'paymentMethod', 'lines'],
+          required: [
+            'client',
+            'deliveryTime',
+            'contactMethod',
+            'paymentMethod',
+            'lines',
+          ],
           properties: {
             client: { type: 'number', example: 1 },
-            deliveryTime: { type: 'string', format: 'date-time', example: '2024-01-01T12:00:00Z' },
+            deliveryTime: {
+              type: 'string',
+              format: 'date-time',
+              example: '2024-01-01T12:00:00Z',
+            },
             contactMethod: { type: 'string', example: 'phone' },
             paymentMethod: { type: 'string', example: 'cash' },
             lines: {
@@ -423,9 +563,13 @@ const options = {
               items: {
                 type: 'object',
                 properties: {
-                  product: { type: 'number', example: 1 },
+                  product: {
+                    type: 'object',
+                    properties: {
+                      id: { type: 'number', example: 1 },
+                    },
+                  },
                   quantity: { type: 'number', example: 2 },
-                  personalizations: { type: 'array', items: { type: 'object' }, example: [] },
                 },
               },
             },
@@ -439,7 +583,11 @@ const options = {
             client: { type: 'string', example: 'Juan Pérez' },
             phoneNumber: { type: 'string', example: '123456789' },
             address: { type: 'string', example: 'Calle Principal 123' },
-            deliveryTime: { type: 'string', format: 'date-time', example: '2024-01-01T12:00:00Z' },
+            deliveryTime: {
+              type: 'string',
+              format: 'date-time',
+              example: '2024-01-01T12:00:00Z',
+            },
             contactMethod: { type: 'string', example: 'phone' },
             paymentMethod: { type: 'string', example: 'cash' },
             total: { type: 'number', example: 25.99 },
@@ -449,7 +597,20 @@ const options = {
                 type: 'object',
                 properties: {
                   id: { type: 'string', example: '1' },
-                  product: { type: 'string', example: 'Pizza Margherita' },
+                  product: {
+                    type: 'object',
+                    properties: {
+                      id: { type: 'string', example: '1' },
+                      name: { type: 'string', example: 'Pizza Margherita' },
+                      productType: {
+                        type: 'object',
+                        properties: {
+                          id: { type: 'number', example: 1 },
+                          name: { type: 'string', example: 'standard' },
+                        },
+                      },
+                    },
+                  },
                   quantity: { type: 'number', example: 2 },
                   totalPrice: { type: 'number', example: 25.98 },
                 },
@@ -461,6 +622,201 @@ const options = {
           type: 'object',
           properties: {
             // Define properties for ComandaResponse if needed
+          },
+        },
+        CustomProductRequestDTO: {
+          type: 'object',
+          required: ['baseProductId', 'ingredients'],
+          properties: {
+            baseProductId: { type: 'number', example: 1 },
+            ingredients: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  id: { type: 'number', example: 1 },
+                  quantity: { type: 'number', example: 2 },
+                },
+              },
+            },
+          },
+        },
+        CustomProductResponsePaginatedDTO: {
+          type: 'object',
+          properties: {
+            total: { type: 'number', example: 2 },
+            page: { type: 'number', example: 1 },
+            limit: { type: 'number', example: 10 },
+            totalPages: { type: 'number', example: 1 },
+            data: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  id: { type: 'number', example: 1 },
+                  baseProductId: { type: 'number', nullable: true, example: 1 },
+                  createdAt: {
+                    type: 'string',
+                    format: 'date-time',
+                    example: '2023-01-01T00:00:00Z',
+                  },
+                  updatedAt: {
+                    type: 'string',
+                    format: 'date-time',
+                    example: '2023-01-01T00:00:00Z',
+                  },
+                  baseProduct: {
+                    type: 'object',
+                    nullable: true,
+                    properties: {
+                      id: { type: 'number', example: 1 },
+                      name: { type: 'string', example: 'Pizza Margherita' },
+                      preTaxPrice: { type: 'number', example: 10.99 },
+                      price: { type: 'number', example: 12.99 },
+                      categoryId: { type: 'number', example: 1 },
+                      category: {
+                        type: 'object',
+                        properties: {
+                          id: { type: 'number', example: 1 },
+                          name: { type: 'string', example: 'Pizzas' },
+                        },
+                      },
+                    },
+                  },
+                  recipe: {
+                    type: 'object',
+                    nullable: true,
+                    properties: {
+                      id: { type: 'number', example: 1 },
+                      ingredients: {
+                        type: 'array',
+                        items: {
+                          type: 'object',
+                          properties: {
+                            id: { type: 'number', example: 1 },
+                            quantity: { type: 'number', example: 2 },
+                            ingredient: {
+                              type: 'object',
+                              properties: {
+                                id: { type: 'number', example: 1 },
+                                name: { type: 'string', example: 'Tomato' },
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        StockMovementRequest: {
+          type: 'object',
+          required: [
+            'ingredientId',
+            'quantity',
+            'unitId',
+            'stockMovementTypeId',
+          ],
+          properties: {
+            ingredientId: { type: 'number', example: 1 },
+            quantity: { type: 'number', example: 10.5 },
+            unitId: { type: 'number', example: 1 },
+            stockMovementTypeId: { type: 'number', example: 1 },
+            purchaseItemId: { type: 'number', nullable: true, example: null },
+          },
+        },
+        StockMovementResponse: {
+          type: 'object',
+          properties: {
+            id: { type: 'number', example: 1 },
+            ingredient: {
+              type: 'object',
+              properties: {
+                id: { type: 'number', example: 1 },
+                name: { type: 'string', example: 'Tomato' },
+              },
+            },
+            quantity: { type: 'number', example: 10.5 },
+            unit: {
+              type: 'object',
+              properties: {
+                id: { type: 'number', example: 1 },
+                name: { type: 'string', example: 'Kilogram' },
+              },
+            },
+            stockMovementType: {
+              type: 'object',
+              properties: {
+                id: { type: 'number', example: 1 },
+                name: { type: 'string', example: 'Ingreso' },
+              },
+            },
+            purchaseItemId: { type: 'number', nullable: true, example: null },
+            createdAt: {
+              type: 'string',
+              format: 'date-time',
+              example: '2023-01-01T00:00:00Z',
+            },
+            updatedAt: {
+              type: 'string',
+              format: 'date-time',
+              example: '2023-01-01T00:00:00Z',
+            },
+          },
+        },
+        StockMovementPagination: {
+          type: 'object',
+          properties: {
+            total: { type: 'number', example: 50 },
+            page: { type: 'number', example: 1 },
+            limit: { type: 'number', example: 10 },
+            data: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  id: { type: 'number', example: 1 },
+                  ingredient: {
+                    type: 'object',
+                    properties: {
+                      id: { type: 'number', example: 1 },
+                      name: { type: 'string', example: 'Tomato' },
+                    },
+                  },
+                  quantity: { type: 'number', example: 10.5 },
+                  unit: {
+                    type: 'object',
+                    properties: {
+                      id: { type: 'number', example: 1 },
+                      name: { type: 'string', example: 'Kilogram' },
+                    },
+                  },
+                  stockMovementType: {
+                    type: 'object',
+                    properties: {
+                      id: { type: 'number', example: 1 },
+                      name: { type: 'string', example: 'Ingreso' },
+                    },
+                  },
+                  purchaseItemId: {
+                    type: 'number',
+                    nullable: true,
+                    example: null,
+                  },
+                  createdAt: {
+                    type: 'string',
+                    example: '2023-01-01T00:00:00Z',
+                  },
+                  updatedAt: {
+                    type: 'string',
+                    example: '2023-01-01T00:00:00Z',
+                  },
+                },
+              },
+            },
           },
         },
       },

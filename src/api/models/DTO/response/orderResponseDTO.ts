@@ -15,6 +15,10 @@ export class OrderResponseDTO {
     product: {
       id: string;
       name: string;
+      productType: {
+        id: number;
+        name: string;
+      };
     };
     quantity: number;
     totalPrice: number;
@@ -35,6 +39,10 @@ export class OrderResponseDTO {
       product: {
         id: line.product.id.toString(),
         name: line.product.name,
+        productType: {
+          id: line.product.productType.id,
+          name: line.product.productType.name,
+        },
       },
       quantity: line.quantity,
       totalPrice: line.product.price * line.quantity,

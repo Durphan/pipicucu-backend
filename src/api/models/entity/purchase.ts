@@ -34,6 +34,10 @@ export class Purchase implements IPurchase {
   })
   updatedAt!: Date;
 
+  @Column({ type: 'uuid', nullable: true })
+  sessionId?: string;
+
+
   // Relación muchos-a-uno con Provider
   @ManyToOne(() => Provider, (provider) => provider.purchases, {
     nullable: false,

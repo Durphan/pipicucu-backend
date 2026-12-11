@@ -1,6 +1,7 @@
 import { DataSource } from 'typeorm';
 import * as models from '../api/models/entity';
 import { SeedRunner } from './seeds/seedRunner';
+import { SessionSubscriber } from './session';
 import config from './config';
 
 export const AppDataSource = new DataSource({
@@ -11,10 +12,11 @@ export const AppDataSource = new DataSource({
   password: config.postgres.password,
   database: config.postgres.database,
   entities: models,
+  subscribers: [SessionSubscriber],
   migrations:
     config.nodeEnv == 'development'
       ? ['src/migrations/*.ts']
-      : ['build/migrations/*.js'],
+      : ['build/src/migrations/*.js'],
   synchronize: config.dbSynchronization,
   logging: false,
 });

@@ -3,13 +3,6 @@ import { clientController } from '../../config';
 
 const PATH = '/client';
 
-/**
- * @swagger
- * tags:
- *   name: Clients
- *   description: Client management endpoints
- */
-
 export const clientRouter = (controller = clientController): Router => {
   const router: Router = Router();
 
@@ -25,20 +18,16 @@ export const clientRouter = (controller = clientController): Router => {
    *         application/json:
    *           schema:
    *             $ref: '#/components/schemas/ClientRequestDTO'
-   *     responses:
-   *       201:
-   *         description: Client created successfully
-   *         content:
-   *           application/json:
-   *             schema:
-   *               $ref: '#/components/schemas/ClientResponseDTO'
-   *       400:
-   *         description: Bad request
-   *         content:
-   *           application/json:
-   *             schema:
-   *               $ref: '#/components/schemas/ErrorResponse'
-   */
+    *     responses:
+    *       201:
+    *         description: Client created successfully
+    *         content:
+    *           application/json:
+    *             schema:
+    *               $ref: '#/components/schemas/ClientResponseDTO'
+    *       500:
+    *         $ref: '#/components/responses/ErrorResponse'
+    */
   router.post(`${PATH}`, (req, res, next) =>
     controller.createClient(req, res, next),
   );

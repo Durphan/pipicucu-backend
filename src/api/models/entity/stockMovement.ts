@@ -51,6 +51,10 @@ export class StockMovement implements IStockMovement {
   })
   updatedAt!: Date;
 
+  @Column({ type: 'uuid', nullable: true })
+  sessionId?: string;
+
+
   // Relación muchos-a-uno con Ingredient
   @ManyToOne(() => Ingredient, (ingredient) => ingredient.stockMovements, {
     nullable: false,

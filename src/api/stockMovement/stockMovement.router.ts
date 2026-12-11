@@ -37,11 +37,34 @@ export const stockMovementRouter = (
    *           application/json:
    *             schema:
    *               $ref: '#/components/schemas/StockMovementPagination'
-   *       400:
-   *         $ref: '#/components/responses/ValidationError'
-   *       500:
-   *         $ref: '#/components/responses/ErrorResponse'
-   */
+   *             example:
+   *               total: 50
+   *               page: 1
+   *               limit: 10
+   *               data:
+   *                 - id: 1
+   *                   ingredient:
+   *                     id: 1
+   *                     name: "Tomato"
+   *                   quantity: 10.5
+   *                   unit:
+   *                     id: 1
+   *                     name: "kg"
+   *                   stockMovementType:
+   *                     id: 1
+   *                     name: "Compra"
+   *                   purchaseItemId: null
+   *                   createdAt: "2023-01-01T00:00:00Z"
+   *                   updatedAt: "2023-01-01T00:00:00Z"
+    *       400:
+    *         description: Validation error
+    *         content:
+    *           application/json:
+    *             schema:
+    *               $ref: '#/components/schemas/ErrorResponse'
+    *       500:
+    *         $ref: '#/components/responses/ErrorResponse'
+    */
   router.get(`${PATH}`, (req, res, next) => controller.getAll(req, res, next));
 
   /**
@@ -64,6 +87,21 @@ export const stockMovementRouter = (
    *           application/json:
    *             schema:
    *               $ref: '#/components/schemas/StockMovementResponse'
+   *             example:
+   *               id: 1
+   *               ingredient:
+   *                 id: 1
+   *                 name: "Tomato"
+   *               quantity: 10.5
+   *               unit:
+   *                 id: 1
+   *                 name: "Kilogram"
+   *               stockMovementType:
+   *                 id: 1
+   *                 name: "Compra"
+   *               purchaseItemId: null
+   *               createdAt: "2023-01-01T00:00:00Z"
+   *               updatedAt: "2023-01-01T00:00:00Z"
    *       404:
    *         $ref: '#/components/responses/NotFoundError'
    *       500:

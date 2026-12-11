@@ -4,10 +4,19 @@ export class StockMovementPaginationDTO {
   limit: number;
   data: Array<{
     id: number;
-    ingredientId: number;
+    ingredient: {
+      id: number;
+      name: string;
+    };
     quantity: number;
-    unitId: number;
-    stockMovementTypeId: number;
+    unit: {
+      id: number;
+      name: string;
+    };
+    stockMovementType: {
+      id: number;
+      name: string;
+    };
     purchaseItemId: number | null;
     createdAt: string;
     updatedAt: string;
@@ -19,10 +28,19 @@ export class StockMovementPaginationDTO {
     limit: number,
     data: Array<{
       id: number;
-      ingredientId: number;
+      ingredient: {
+        id: number;
+        name: string;
+      };
       quantity: number;
-      unitId: number;
-      stockMovementTypeId: number;
+      unit: {
+        id: number;
+        name: string;
+      };
+      stockMovementType: {
+        id: number;
+        name: string;
+      };
       purchaseItemId: number | null;
       createdAt: string;
       updatedAt: string;

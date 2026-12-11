@@ -1,8 +1,15 @@
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { Line, State, Transition, TransitionType } from '../models/entity';
 import { LineResponseDTO } from '../models/DTO/response/lineResponeDTO';
 import { LineMapper } from '../models/mappers/lineMapper';
 import { LineSearchResponseDTO } from '../models/DTO/response/lineSearchResponseDTO';
+import { NotFoundError, rethrow } from '../../errors/appError';
+import {
+  getSessionId,
+  sessionOwnedScope,
+  sessionOwnedWhere,
+  sessionScope,
+} from '../../config/session';
 
 export interface ILineRepository {
   changeStateLine(
@@ -16,6 +23,7 @@ export interface ILineRepository {
     page: number,
     limit: number,
   ): Promise<LineSearchResponseDTO>;
+  deleteLines(lineIds: number[]): Promise<void>;
 }
 
 export class LineRepository implements ILineRepository {
@@ -36,19 +44,24 @@ export class LineRepository implements ILineRepository {
         .createQueryBuilder('line')
         .where('line.id = :lineId', { lineId })
         .leftJoinAndSelect('line.order', 'order')
+        .andWhere(sessionOwnedScope('line'), {
+          sessionId: getSessionId(),
+        })
+        .andWhere(sessionOwnedScope('order'), {
+          sessionId: getSessionId(),
+        })
         .leftJoinAndSelect('order.client', 'client')
         .leftJoinAndSelect('line.product', 'product')
         .getOne();
       if (!line) {
-        throw new Error(`Line with id ${lineId} not found`);
+        return;
       }
       const newstate = await this._dbStateRepository.findOne({
         where: { id: stateId },
       });
       if (!newstate) {
-        throw new Error(`State with id ${newstate} not found`);
+        throw new NotFoundError(`State with id ${stateId} not found`);
       }
-      // line.preparation.state = newstate;
       const transitionType = await this._dbTransitionTypeRepository.findOne({
         where: { name: 'Line State Transition' },
       });
@@ -61,7 +74,6 @@ export class LineRepository implements ILineRepository {
         .values({
           transitionType: transitionType,
           createdAt: new Date(),
-          // fromState: line.preparation.state,
           toState: newstate,
           transitionatorId: line.id,
           duration: Date.now() - line.createdAt.getTime(),
@@ -71,7 +83,7 @@ export class LineRepository implements ILineRepository {
       return this._lineMapper.toResponseDTO(line);
     } catch (error: any) {
       console.error(`Error changing state of line with id ${lineId}:`, error);
-      throw new Error('Failed to change line state');
+      rethrow(error, 'Failed to change line state');
     }
   }
 
@@ -82,15 +94,20 @@ export class LineRepository implements ILineRepository {
         .leftJoinAndSelect('line.order', 'order')
         .leftJoinAndSelect('order.client', 'client')
         .leftJoinAndSelect('line.product', 'product')
+        .leftJoinAndSelect('product.recipe', 'recipe')
+        .leftJoinAndSelect('recipe.recipeIngredient', 'recipeIngredient')
+        .leftJoinAndSelect('recipeIngredient.ingredient', 'ingredient')
+        .leftJoinAndSelect('recipeIngredient.unit', 'unit')
         .where('line.id = :id', { id })
+        .andWhere(sessionScope('order'), { sessionId: getSessionId() })
         .getOne();
       if (!line) {
-        throw new Error(`Line with id ${id} not found`);
+        return;
       }
       return this._lineMapper.toResponseDTO(line);
     } catch (error: any) {
       console.error(`Error fetching line with id ${id}:`, error);
-      throw new Error('Failed to fetch line');
+      rethrow(error, 'Failed to fetch line');
     }
   }
 
@@ -102,6 +119,7 @@ export class LineRepository implements ILineRepository {
         .leftJoinAndSelect('order.client', 'client')
         .leftJoinAndSelect('line.product', 'product')
         .where('order.id = :orderId', { orderId })
+        .andWhere(sessionScope('order'), { sessionId: getSessionId() })
         .getMany();
       return lines.map((line) => this._lineMapper.toResponseDTO(line));
     } catch (error: any) {
@@ -109,7 +127,7 @@ export class LineRepository implements ILineRepository {
         `Error fetching lines for order with id ${orderId}:`,
         error,
       );
-      throw new Error('Failed to fetch lines for order');
+      rethrow(error, 'Failed to fetch lines for order');
     }
   }
 
@@ -124,14 +142,37 @@ export class LineRepository implements ILineRepository {
         .leftJoinAndSelect('line.order', 'order')
         .leftJoinAndSelect('order.client', 'client')
         .leftJoinAndSelect('line.product', 'product')
+        .leftJoin('order.state', 'state')
         .where('state.id = :stateId', { stateId })
+        .andWhere(sessionScope('order'), { sessionId: getSessionId() })
         .skip((page - 1) * limit)
         .take(limit)
         .getManyAndCount();
       return this._lineMapper.toSearchResponseDTO(linesAndCount, page, limit);
     } catch (error: any) {
       console.error(`Error fetching lines by state with id ${stateId}:`, error);
-      throw new Error('Failed to fetch lines by state');
+      rethrow(error, 'Failed to fetch lines by state');
+    }
+  }
+
+  async deleteLines(lineIds: number[]): Promise<void> {
+    try {
+      if (lineIds.length === 0) {
+        return;
+      }
+      const owned = await this._dbLineRepository.find({
+        where: sessionOwnedWhere<Line>({ id: In(lineIds) }),
+        select: ['id'],
+      });
+      if (owned.length === 0) {
+        return;
+      }
+      await this._dbLineRepository.delete(
+        sessionOwnedWhere<Line>({ id: In(owned.map((line) => line.id)) }),
+      );
+    } catch (error: any) {
+      console.error('Error deleting lines:', error);
+      rethrow(error, 'Failed to delete lines');
     }
   }
 }

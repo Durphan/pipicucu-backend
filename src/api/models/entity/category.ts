@@ -29,6 +29,9 @@ export class Category implements ICategory {
   @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP', onUpdate: 'CURRENT_TIMESTAMP' })
   updatedAt!: Date;
 
+  @Column({ type: 'uuid', nullable: true })
+  sessionId?: string;
+
   // Relación uno-a-muchos con Product
   @OneToMany(() => Product, (product) => product.category, {})
   products!: Product[];

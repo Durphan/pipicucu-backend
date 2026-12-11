@@ -5,6 +5,7 @@ import {
   Line,
   Order,
   Product,
+  ProductType,
   Provider,
   Purchase,
   PurchaseItem,
@@ -60,11 +61,14 @@ import { ProviderController } from '../api/provider/provider.controller';
 import { ProviderMapper } from '../api/models/mappers/providerMapper';
 import { UnitRepository } from '../api/unit/unit.repository';
 import { UnitService } from '../api/unit/unit.service.impl';
-import { UnitController } from '../api/controllers/unit.controller';
+import { UnitController } from '../api/unit/unit.controller';
 import { UnitMapper } from '../api/models/mappers/unitMapper';
 import { StockMovementRepository } from '../api/stockMovement/stockMovement.repository';
 import { StockMovementService } from '../api/stockMovement/stockMovement.service.impl';
 import { StockMovementController } from '../api/stockMovement/stockMovement.controller';
+import { MetricsRepository } from '../api/metrics/metrics.repository';
+import { MetricsServiceImpl } from '../api/metrics/metrics.service.impl';
+import { MetricsController } from '../api/metrics/metrics.controller';
 import { StockMovementMapper } from '../api/models/mappers/stockMovementMapper';
 
 // Tables
@@ -127,20 +131,24 @@ export const dbUnitRepository = AppDataSource.getRepository<Unit>(
 
 export const dbStockMovementRepository =
   AppDataSource.getRepository<StockMovement>('StockMovement').extend({});
+
+export const dbProductTypeRepository = AppDataSource.getRepository<ProductType>(
+  'ProductType',
+).extend({});
 // Mappers
 
 export const clientMapper = new ClientMapper();
 
+export const productMapper = new ProductMapper(
+  dbCategoryRepository,
+  dbIngredientRepository,
+  dbProductRepository,
+  dbProductTypeRepository,
+);
 export const orderMapper = new OrderMapper(
   dbClientRepository,
   dbProductRepository,
   dbStateRepository,
-  dbIngredientRepository,
-);
-
-export const productMapper = new ProductMapper(
-  dbCategoryRepository,
-  dbIngredientRepository,
 );
 
 export const ingredientMapper = new IngredientMapper();
@@ -197,15 +205,29 @@ export const lineRepository = new LineRepository(
   dbTransitionTypeRepository,
   lineMapper,
 );
-export const lineService = new LineService(lineRepository);
 
-export const orderService = new OrderService(
-  orderRepository,
-  orderMapper,
-  lineService,
+export const stockMovementRepository = new StockMovementRepository(
+  dbStockMovementRepository,
+);
+export const unitRepository = new UnitRepository(dbUnitRepository, unitMapper);
+
+export const unitService = new UnitService(unitRepository);
+
+export const ingredientService = new IngredientService(
+  ingredientRepository,
+  ingredientMapper,
+);
+
+export const stockMovementService = new StockMovementService(
+  stockMovementRepository,
+  stockMovementMapper,
+  unitService,
+  ingredientService,
+  ingredientMapper,
 );
 
 // Services
+export const lineService = new LineService(lineRepository);
 
 export const recipeIngredientService = new RecipeIngredientService(
   recipeIngredientRepository,
@@ -218,14 +240,16 @@ export const productService = new ProductService(
   productMapper,
 );
 
-export const ingredientService = new IngredientService(
-  ingredientRepository,
-  ingredientMapper,
+export const orderService = new OrderService(
+  orderRepository,
+  orderMapper,
+  lineService,
+  productService,
+  stockMovementService,
+  productMapper,
 );
 
 // Controllers
-export const orderController = new OrderController(orderService);
-
 export const clientController = new ClientController(clientService);
 
 export const productController = new ProductController(productService);
@@ -238,20 +262,11 @@ export const recipeIngredientController = new RecipeIngredientController(
   recipeIngredientService,
 );
 
-export const stockMovementRepository = new StockMovementRepository(
-  dbStockMovementRepository,
-  stockMovementMapper,
-);
-
-export const stockMovementService = new StockMovementService(
-  stockMovementRepository,
-  stockMovementMapper,
-  AppDataSource,
-);
-
 export const stockMovementController = new StockMovementController(
   stockMovementService,
 );
+
+export const orderController = new OrderController(orderService);
 
 export const purchaseRepository = new PurchaseRepository(
   dbPurchaseRepository,
@@ -304,12 +319,10 @@ export const providerService = new ProviderService(
 
 export const providerController = new ProviderController(providerService);
 
-export const unitRepository = new UnitRepository(dbUnitRepository, unitMapper);
-
-export const unitService = new UnitService(
-  unitRepository,
-  unitMapper,
-  AppDataSource,
-);
-
 export const unitController = new UnitController(unitService);
+
+export const metricsRepository = new MetricsRepository();
+
+export const metricsService = new MetricsServiceImpl(metricsRepository);
+
+export const metricsController = new MetricsController(metricsService);

@@ -8,13 +8,6 @@ export const lineRouter = (controller = lineController): Router => {
 
   /**
    * @swagger
-   * tags:
-   *   name: Preparations
-   *   description: Order line/preparation management endpoints
-   */
-
-  /**
-   * @swagger
    * /api/preparations/kitchen:
    *   patch:
    *     summary: Change preparation state
@@ -45,13 +38,17 @@ export const lineRouter = (controller = lineController): Router => {
    *           application/json:
    *             schema:
    *               $ref: '#/components/schemas/LineResponse'
-   *       404:
-   *         $ref: '#/components/responses/NotFoundError'
-   *       400:
-   *         $ref: '#/components/responses/ValidationError'
-   *       500:
-   *         $ref: '#/components/responses/ErrorResponse'
-   */
+    *       404:
+    *         $ref: '#/components/responses/NotFoundError'
+    *       400:
+    *         description: Validation error
+    *         content:
+    *           application/json:
+    *             schema:
+    *               $ref: '#/components/schemas/ErrorResponse'
+    *       500:
+    *         $ref: '#/components/responses/ErrorResponse'
+    */
   router.patch(`${PATH}/kitchen`, (req, res, next) =>
     controller.changeStateLine(req, res, next),
   );
@@ -122,11 +119,19 @@ export const lineRouter = (controller = lineController): Router => {
    *                   type: array
    *                   items:
    *                     $ref: '#/components/schemas/LineResponse'
-   *                 pagination:
-   *                   $ref: '#/components/schemas/Pagination'
-   *       500:
-   *         $ref: '#/components/responses/ErrorResponse'
-   */
+    *                 pagination:
+    *                   $ref: '#/components/schemas/Pagination'
+    *       400:
+    *         description: Invalid page or limit
+    *         content:
+    *           application/json:
+    *             schema:
+    *               $ref: '#/components/schemas/ErrorResponse'
+    *       404:
+    *         $ref: '#/components/responses/NotFoundError'
+    *       500:
+    *         $ref: '#/components/responses/ErrorResponse'
+    */
   router.get(`${PATH}/state`, (req, res, next) =>
     controller.getLinesByState(req, res, next),
   );

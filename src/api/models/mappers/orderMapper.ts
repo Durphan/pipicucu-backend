@@ -1,18 +1,21 @@
 import { In, Repository } from 'typeorm';
-import { Client, Ingredient, Line, Order, Product, State } from '../entity';
+import { Client, Line, Order, Product, State } from '../entity';
 import { OrderSearchResponseDTO } from '../DTO/response/orderSearchResponseDTO';
 import { OrderResponseDTO } from '../DTO/response/orderResponseDTO';
 import { OrderRequestDTO } from '../DTO/request/orderRequestDTO';
 import { ComandaResponseDTO } from '../DTO/response/comandaResponseDTO';
 import { PreparationResponseDTO } from '../DTO/response/preparationResponseDTO';
-import { HttpError } from '../../../errors/httpError';
+import {
+  ValidationError,
+  NotFoundError,
+  InternalError,
+} from '../../../errors/appError';
 
 export class OrderMapper {
   constructor(
-    private readonly clientRepository: Repository<Client>,
-    private readonly productRepository: Repository<Product>,
-    private readonly stateRepository: Repository<State>,
-    private readonly ingredientRepository: Repository<Ingredient>,
+    private readonly _clientRepository: Repository<Client>,
+    private readonly _productRepository: Repository<Product>,
+    private readonly _stateRepository: Repository<State>,
   ) {}
 
   public ordersToOrderSearchResponseDTO(
@@ -45,19 +48,23 @@ export class OrderMapper {
   ): Promise<Order> {
     try {
       const order = new Order();
-      const client = await this.clientRepository.findOneBy({
+      const client = await this._clientRepository.findOneBy({
         id: orderRequest.client,
       });
       const productIds = orderRequest.lines.map((line) => line.product.id);
-      const products = await this.productRepository.findBy({
-        id: In(productIds),
+      const products = await this._productRepository.find({
+        where: { id: In(productIds) },
+        relations: [
+          'recipe',
+          'recipe.recipeIngredient',
+          'recipe.recipeIngredient.ingredient',
+        ],
       });
       if (!products || products.length === 0) {
-        throw new HttpError(404, 'No products found');
+        throw new NotFoundError('No products found');
       }
       if (!client) {
-        throw new HttpError(
-          404,
+        throw new NotFoundError(
           `Client with id ${orderRequest.client} not found`,
         );
       }
@@ -72,11 +79,12 @@ export class OrderMapper {
           (p) => String(p.id) === String(line.product.id),
         );
         if (!product) {
-          throw new HttpError(404, `Product with id ${line.product.id} not found`);
+          throw new NotFoundError(
+            `Product with id ${line.product.id} not found`,
+          );
         }
         if (line.quantity <= 0) {
-          throw new HttpError(
-            400,
+          throw new ValidationError(
             `Quantity for product id ${line.product.id} must be greater than 0`,
           );
         }
@@ -88,11 +96,11 @@ export class OrderMapper {
       order.contactMethod = orderRequest.contactMethod;
       order.taxTotal = Number((order.total - order.subTotal).toFixed(2));
       order.paymentMethod = orderRequest.paymentMethod;
-      const state = await this.stateRepository.findOneBy({
+      const state = await this._stateRepository.findOneBy({
         id: 1,
       });
       if (!state) {
-        throw new HttpError(404, `State with id 1 not found`);
+        throw new NotFoundError(`State with id 1 not found`);
       }
       order.state = state;
       order.createdAt = new Date();
@@ -103,22 +111,43 @@ export class OrderMapper {
             (p) => String(p.id) === String(line.product.id),
           );
           if (!product) {
-            throw new HttpError(
-              404,
+            throw new NotFoundError(
               `Product with id ${line.product.id} not found`,
             );
           }
-          // TODO: Implementar la nueva estructura de CustomProducts
+          entityLine.productId = product.id;
           entityLine.product = product;
+          entityLine.product.recipe = product.recipe;
           entityLine.unitPrice = product.price;
           entityLine.quantity = line.quantity;
           entityLine.totalPrice = product.price * line.quantity;
+          entityLine.subTotal = product.preTaxPrice * line.quantity; // Calculate subTotal using pre-tax price
           entityLine.createdAt = new Date();
           entityLine.order = order;
-          entityLine.productTypeId = line.productType === 'custom' ? 2 : 1;
+          // Calculate cost based on recipe ingredients
+          if (product.recipe && product.recipe.recipeIngredient) {
+            let totalCost = 0;
+            for (const recipeIngredient of product.recipe.recipeIngredient) {
+              const ingredientCost = recipeIngredient.ingredient?.cost || 0;
+              totalCost += ingredientCost * recipeIngredient.quantity;
+            }
+            console.log(totalCost);
+            entityLine.cost = Number(
+              (entityLine.quantity * totalCost).toFixed(2),
+            );
+          }
           return entityLine;
         }),
       );
+
+      // Calculate total cost for the order
+      let orderTotalCost = 0;
+      for (const line of order.lines) {
+        if (line.cost) {
+          orderTotalCost += line.cost;
+        }
+      }
+      order.cost = Number(orderTotalCost.toFixed(2));
       return order;
     } catch (error: any) {
       console.error('Error mapping OrderRequestDTO to Order:', error);
@@ -136,33 +165,45 @@ export class OrderMapper {
       return new PreparationResponseDTO(orders, total, page, limit);
     } catch (error: any) {
       console.error('Error creating preparation response DTO:', error);
-      throw new HttpError(500, 'Failed to create preparation response DTO');
+      throw new InternalError('Failed to create preparation response DTO');
     }
   }
 
   public ordersToComandaResponseDTO(
-    orders: [Order[], number],
+    rawData: any[],
+    total: number,
     page: number = 1,
     limit: number = 10,
   ): ComandaResponseDTO {
-    const [orderList, total] = orders;
-    return new ComandaResponseDTO(
-      page,
-      limit,
-      total,
-      orderList.map((order) => ({
-        client: {
-          id: order.client.id.toString(),
-          name: order.client.name,
+    const data = rawData.map((row) => ({
+      orderId: row.orderId,
+      client: {
+        id: row.clientId,
+        name: row.clientName,
+      },
+      lines: row.lines.map((line: any) => ({
+        lineId: line.lineId,
+        quantity: line.quantity,
+        product: {
+          id: line.productId,
+          name: line.productName,
         },
-        lines: order.lines.map((line) => ({
-          quantity: line.quantity,
-          product: {
-            id: line.product.id.toString(),
-            name: line.product.name,
-          },
-        })),
+        recipe: line.recipe
+          ? line.recipe.map((recipeItem: any) => ({
+              ingredient: {
+                id: recipeItem.ingredientId,
+                name: recipeItem.ingredientName,
+              },
+              unit: {
+                id: recipeItem.unitId,
+                name: recipeItem.unitName,
+              },
+              quantity: recipeItem.quantity,
+            }))
+          : [],
       })),
-    );
+    }));
+
+    return new ComandaResponseDTO(page, limit, total, data);
   }
 }

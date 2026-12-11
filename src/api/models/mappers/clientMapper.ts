@@ -1,4 +1,3 @@
-import { HttpError } from '../../../errors/httpError';
 import { ClientRequestDTO } from '../DTO/request/clientRequestDTO';
 import { ClientResponseDTO } from '../DTO/response/clientResponseDTO';
 import { ClientSearchResponseDTO } from '../DTO/response/clientSearchResponseDTO';
@@ -23,18 +22,13 @@ export interface IClientSearchMapper {
 
 export class ClientMapper implements IClientEntityMapper, IClientResponseMapper, IClientSearchMapper {
   public createClientFromRequestDTO(requestDTO: ClientRequestDTO): Client {
-    try {
-      const client = new Client();
-      client.name = requestDTO.name;
-      client.phoneNumber = requestDTO.phoneNumber;
-      client.address = requestDTO.address;
-      client.facebookUsername = requestDTO.facebookUsername ? requestDTO.facebookUsername : null;
-      client.instagramUsername = requestDTO.instagramUsername ? requestDTO.instagramUsername : null;
-      return client;
-    } catch (error: any) {
-      console.error('Error creating client from request DTO:', error);
-      throw new HttpError(500, 'Failed to create client from request DTO');
-    }
+    const client = new Client();
+    client.name = requestDTO.name;
+    client.phoneNumber = requestDTO.phoneNumber;
+    client.address = requestDTO.address;
+    client.facebookUsername = requestDTO.facebookUsername ? requestDTO.facebookUsername : null;
+    client.instagramUsername = requestDTO.instagramUsername ? requestDTO.instagramUsername : null;
+    return client;
   }
 
   public createSearchToClientSearchDTO(
@@ -64,11 +58,6 @@ export class ClientMapper implements IClientEntityMapper, IClientResponseMapper,
   }
 
   public toResponseDTO(client: Client): ClientResponseDTO {
-    try {
-      return new ClientResponseDTO(client);
-    } catch (error: any) {
-      console.error('Error creating client response DTO:', error);
-      throw new HttpError(500, 'Failed to create client response DTO');
-    }
+    return new ClientResponseDTO(client);
   }
 }

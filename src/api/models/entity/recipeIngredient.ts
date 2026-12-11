@@ -34,6 +34,10 @@ export class RecipeIngredient implements IRecipeIngredient {
   @Column({ type: 'int', nullable: false })
   unitId!: number;
 
+  @Column({ type: 'uuid', nullable: true })
+  sessionId?: string;
+
+
   // Relación muchos-a-uno con Recipe
   @ManyToOne(() => Recipe, (recipe) => recipe.recipeIngredient, {
     nullable: false,

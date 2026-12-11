@@ -4,6 +4,7 @@ import { ClientSearchResponseDTO } from '../models/DTO/response/clientSearchResp
 import { ClientMapper } from '../models/mappers/clientMapper';
 import { ICLientRepository } from './client.repository';
 import { IClientService } from './client.service';
+import { NotFoundError } from '../../errors/appError';
 
 export class ClientService implements IClientService {
   constructor(
@@ -17,7 +18,11 @@ export class ClientService implements IClientService {
   }
 
   async getClientById(id: number): Promise<ClientResponseDTO | void> {
-    return await this._clientRepository.getById(id);
+    const client = await this._clientRepository.getById(id);
+    if (!client) {
+      throw new NotFoundError(`Client with id ${id} not found`);
+    }
+    return client;
   }
 
   async updateClient(
@@ -25,11 +30,19 @@ export class ClientService implements IClientService {
     client: ClientRequestDTO,
   ): Promise<ClientResponseDTO | void> {
     const newClient = this._clientMapper.createClientFromRequestDTO(client);
-    return await this._clientRepository.update(id, newClient);
+    const updatedClient = await this._clientRepository.update(id, newClient);
+    if (!updatedClient) {
+      throw new NotFoundError(`Client with id ${id} not found`);
+    }
+    return updatedClient;
   }
 
   async deleteClient(id: number): Promise<ClientResponseDTO | void> {
-    return await this._clientRepository.delete(id);
+    const deletedClient = await this._clientRepository.delete(id);
+    if (!deletedClient) {
+      throw new NotFoundError(`Client with id ${id} not found`);
+    }
+    return deletedClient;
   }
 
   async searchClients(
