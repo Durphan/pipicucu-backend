@@ -1,6 +1,5 @@
 import { NextFunction, Request, Response } from 'express';
 import { randomUUID } from 'crypto';
-import logger from '../config/logger';
 import { runWithSession } from '../config/session';
 
 export const SESSION_COOKIE = 'demo-session';
@@ -23,9 +22,6 @@ export const sessionMiddleware =
         signed: true,
         sameSite: 'strict',
       });
-      logger.info('Se ha creado una nueva sesión para el usuario');
-    } else {
-      logger.info('Se ha detectado una sesión existente para el usuario');
     }
 
     runWithSession(sessionId, () => next());
