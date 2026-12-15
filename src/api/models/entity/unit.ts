@@ -45,6 +45,9 @@ export class Unit implements IUnit {
   })
   updatedAt!: Date;
 
+  @Column({ type: 'uuid', nullable: true })
+  sessionId?: string;
+
   // Relación uno-a-muchos con Ingredient
   @OneToMany(() => Ingredient, (ingredient) => ingredient.unit, {})
   ingredients!: Ingredient[];
