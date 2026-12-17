@@ -32,7 +32,6 @@ morgan.token('remote-addr', (req: Request) => {
 });
 
 morgan.token('user', (req: Request) => {
-  console.log('req.cookies:', req.signedCookies);
   return req.signedCookies?.[SESSION_COOKIE] || 'anonymous';
 });
 
