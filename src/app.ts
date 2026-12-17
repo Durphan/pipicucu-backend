@@ -19,13 +19,27 @@ import { stockMovementRouter } from './api/stockMovement/stockMovement.router';
 import { metricsRouter } from './api/metrics/metrics.router';
 import { swaggerUi, specs } from './config/swagger';
 import { metricsController } from './config/inject';
-import { sessionMiddleware } from './middlewares/sessionMiddleware';
+import { SESSION_COOKIE, sessionMiddleware } from './middlewares/sessionMiddleware';
+
 
 const app = express();
 
+app.use(cookieParser(config.secretKey));
+
+morgan.token('remote-addr', (req: Request) => {
+  const ip = req.ip || req.socket.remoteAddress || '';
+  return ip.replace('::ffff:', '');
+});
+
+morgan.token('user', (req: Request) => {
+  console.log('req.cookies:', req.signedCookies);
+  return req.signedCookies?.[SESSION_COOKIE] || 'anonymous';
+});
+
+morgan.format('combined', ':remote-addr - :user [:date[clf]] ":method :url HTTP/:http-version" :status :res[content-length] ":referrer" ":user-agent"');
+
 app.use(morgan('combined'));
 
-app.use(cookieParser(config.secretKey));
 
 app.use(express.json());
 
