@@ -4,7 +4,7 @@ import { UnitResponseDTO } from '../models/DTO/response/unitResponseDTO';
 import { UnitMapper } from '../models/mappers/unitMapper';
 import { InternalError } from '../../errors/appError';
 import logger from '../../config/logger';
-import { sessionWhere } from '../../config/session';
+import { sessionOwnedWhere, sessionWhere } from '../../config/session';
 
 export interface IUnitRepository {
   findAll(): Promise<UnitResponseDTO[]>;
@@ -57,7 +57,10 @@ export class UnitRepository implements IUnitRepository {
 
   async update(id: number, unit: Unit): Promise<UnitResponseDTO | void> {
     try {
-      const existingUnit = await this._dbUnitRepository.update(id, unit);
+      const existingUnit = await this._dbUnitRepository.update(
+        sessionOwnedWhere<Unit>({ id }),
+        unit,
+      );
       if (existingUnit.affected === 0) {
         return;
       }
@@ -73,7 +76,7 @@ export class UnitRepository implements IUnitRepository {
 
   async delete(id: number): Promise<UnitResponseDTO | void> {
     try {
-      const unit = await this._dbUnitRepository.findOneBy(sessionWhere<Unit>({ id }));
+      const unit = await this._dbUnitRepository.findOneBy(sessionOwnedWhere<Unit>({ id }));
       if (unit) {
         await this._dbUnitRepository.delete(id);
         return this._unitMapper.toResponseDTO(unit);
