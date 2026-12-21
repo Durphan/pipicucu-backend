@@ -1,5 +1,11 @@
 import { IsNotEmpty, Min } from 'class-validator';
-import { Column, Entity, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
+import {
+  Column,
+  Entity,
+  Index,
+  OneToMany,
+  PrimaryGeneratedColumn,
+} from 'typeorm';
 import { Ingredient } from './ingredient';
 import { PurchaseItem } from './purchaseItem';
 import { StockMovement } from './stockMovement';
@@ -14,11 +20,19 @@ interface IUnit {
 }
 
 @Entity('Unit')
+@Index('UQ_Unit_sessionId_name', ['sessionId', 'name'], {
+  unique: true,
+  where: '"sessionId" IS NOT NULL',
+})
+@Index('UQ_Unit_name_global', ['name'], {
+  unique: true,
+  where: '"sessionId" IS NULL',
+})
 export class Unit implements IUnit {
   @PrimaryGeneratedColumn()
   id!: number;
 
-  @Column({ type: 'varchar', length: 255, unique: true, nullable: false })
+  @Column({ type: 'varchar', length: 255, nullable: false })
   @IsNotEmpty({ message: 'Unit name is required' })
   name!: string;
 

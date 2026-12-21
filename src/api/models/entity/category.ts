@@ -1,6 +1,7 @@
 import {
   Column,
   Entity,
+  Index,
   OneToMany,
   PrimaryGeneratedColumn,
 } from 'typeorm';
@@ -15,11 +16,19 @@ interface ICategory {
 }
 
 @Entity('Category')
+@Index('UQ_Category_sessionId_name', ['sessionId', 'name'], {
+  unique: true,
+  where: '"sessionId" IS NOT NULL',
+})
+@Index('UQ_Category_name_global', ['name'], {
+  unique: true,
+  where: '"sessionId" IS NULL',
+})
 export class Category implements ICategory {
   @PrimaryGeneratedColumn()
   id!: number;
 
-  @Column({ type: 'varchar', length: 255, unique: true, nullable: false })
+  @Column({ type: 'varchar', length: 255, nullable: false })
   @IsNotEmpty({ message: 'Category name is required' })
   name!: string;
 

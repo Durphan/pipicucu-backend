@@ -1,6 +1,7 @@
 import { NextFunction, Request, Response } from 'express';
 import { randomUUID } from 'crypto';
 import { runWithSession } from '../config/session';
+import logger from '../config/logger';
 
 export const SESSION_COOKIE = 'demo-session';
 
@@ -13,7 +14,7 @@ export const sessionMiddleware =
       typeof received === 'string' && UUID_RE.test(received)
         ? received
         : randomUUID();
-
+        logger.info(`Session ID: ${sessionId}`);
     if (sessionId !== received) {
       res.cookie(SESSION_COOKIE, sessionId, {
         httpOnly: true,

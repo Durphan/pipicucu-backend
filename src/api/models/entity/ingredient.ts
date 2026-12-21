@@ -2,6 +2,7 @@ import { IsNotEmpty, Min, Max } from 'class-validator';
 import {
   Column,
   Entity,
+  Index,
   ManyToOne,
   JoinColumn,
   OneToMany,
@@ -23,11 +24,19 @@ interface IIngredient {
 }
 
 @Entity('Ingredient')
+@Index('UQ_Ingredient_sessionId_name', ['sessionId', 'name'], {
+  unique: true,
+  where: '"sessionId" IS NOT NULL',
+})
+@Index('UQ_Ingredient_name_global', ['name'], {
+  unique: true,
+  where: '"sessionId" IS NULL',
+})
 export class Ingredient implements IIngredient {
   @PrimaryGeneratedColumn()
   id!: number;
 
-  @Column({ type: 'varchar', length: 255, unique: true, nullable: false })
+  @Column({ type: 'varchar', length: 255, nullable: false })
   @IsNotEmpty({ message: 'Name of ingredient is required' })
   name!: string;
 
