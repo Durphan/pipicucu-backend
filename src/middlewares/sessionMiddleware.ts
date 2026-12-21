@@ -21,7 +21,6 @@ export const sessionMiddleware =
         maxAge: 1000 * 60 * 60 * 24,
         signed: true,
         sameSite: 'none',
-        domain: 'pipicucu-front-end-production.up.railway.app'
       });
     }
 
