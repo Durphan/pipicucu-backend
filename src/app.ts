@@ -46,7 +46,8 @@ app.use(cors({
   origin: [
     'https://pipicucu-front-end-production.up.railway.app',
     'http://localhost:5173',
-  ]
+  ],
+  credentials: true
 }));
 
 app.use('/health', (_req: Request, res: Response) => {
