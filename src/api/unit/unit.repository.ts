@@ -4,6 +4,7 @@ import { UnitResponseDTO } from '../models/DTO/response/unitResponseDTO';
 import { UnitMapper } from '../models/mappers/unitMapper';
 import { InternalError } from '../../errors/appError';
 import logger from '../../config/logger';
+import { sessionWhere } from '../../config/session';
 
 export interface IUnitRepository {
   findAll(): Promise<UnitResponseDTO[]>;
@@ -21,7 +22,9 @@ export class UnitRepository implements IUnitRepository {
 
   async findAll(): Promise<UnitResponseDTO[]> {
     try {
-      const units = await this._dbUnitRepository.find();
+      const units = await this._dbUnitRepository.find({
+        where: sessionWhere<Unit>({}),
+      });
       return units.map(unit => this._unitMapper.toResponseDTO(unit));
     } catch (error: any) {
       logger.error('Error fetching all units', { error: error.message, stack: error.stack });
@@ -31,7 +34,7 @@ export class UnitRepository implements IUnitRepository {
 
   async findById(id: number): Promise<UnitResponseDTO | void> {
     try {
-      const unit = await this._dbUnitRepository.findOneBy({ id });
+      const unit = await this._dbUnitRepository.findOneBy(sessionWhere<Unit>({ id }));
       if (unit) {
         return this._unitMapper.toResponseDTO(unit);
       }
@@ -70,7 +73,7 @@ export class UnitRepository implements IUnitRepository {
 
   async delete(id: number): Promise<UnitResponseDTO | void> {
     try {
-      const unit = await this._dbUnitRepository.findOneBy({ id });
+      const unit = await this._dbUnitRepository.findOneBy(sessionWhere<Unit>({ id }));
       if (unit) {
         await this._dbUnitRepository.delete(id);
         return this._unitMapper.toResponseDTO(unit);
