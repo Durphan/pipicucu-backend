@@ -44,7 +44,7 @@ app.use(express.json());
 
 app.use(cors({
   origin: [
-    'https://pipicucu-front-end-production.up.railway.app/',
+    'https://pipicucu-front-end-production.up.railway.app',
     'http://localhost:5173',
   ]
 }));
