@@ -42,7 +42,12 @@ app.use(morgan('combined'));
 
 app.use(express.json());
 
-app.use(cors());
+app.use(cors({
+  origin: [
+    'https://pipicucu-front-end-production.up.railway.app/',
+    'http://localhost:5173',
+  ]
+}));
 
 app.use('/health', (_req: Request, res: Response) => {
   res.sendStatus(200);
