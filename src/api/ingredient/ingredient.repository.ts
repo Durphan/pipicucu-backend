@@ -43,7 +43,7 @@ export class IngredientRepository implements IIngredientRepository {
         .createQueryBuilder('ingredient')
         .leftJoinAndSelect('ingredient.unit', 'unit')
         .where('ingredient.name ILIKE :search', { search: `%${search}%` })
-        .andWhere(sessionScope('ingredient'), { sessionId: getSessionId() })
+        .andWhere(sessionOwnedScope('ingredient'), { sessionId: getSessionId() })
         .skip((page - 1) * limit)
         .take(limit)
         .getManyAndCount();
@@ -65,7 +65,7 @@ export class IngredientRepository implements IIngredientRepository {
         .createQueryBuilder('ingredient')
         .leftJoinAndSelect('ingredient.unit', 'unit')
         .where('ingredient.id = :id', { id })
-        .andWhere(sessionScope('ingredient'), { sessionId: getSessionId() })
+        .andWhere(sessionOwnedScope('ingredient'), { sessionId: getSessionId() })
         .getOne();
       if (!ingredient) {
         return;
