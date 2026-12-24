@@ -21,21 +21,21 @@ describe('UnitService', () => {
     unitService = new UnitService(mockUnitRepository as any);
   });
 
-  describe('getUnitById', () => {
+  describe('findById', () => {
     it('should throw NotFoundError when the unit does not exist', async () => {
       mockUnitRepository.findById.mockResolvedValue(undefined);
 
-      await expect(unitService.getUnitById(999)).rejects.toThrow(
+      await expect(unitService.findById(999)).rejects.toThrow(
         'Unit with id 999 not found',
       );
     });
   });
 
-  describe('updateUnit', () => {
+  describe('update', () => {
     it('should throw NotFoundError when the unit does not exist', async () => {
       mockUnitRepository.update.mockResolvedValue(undefined);
 
-      await expect(unitService.updateUnit(999, { name: 'kg' })).rejects.toThrow(
+      await expect(unitService.update(999, { name: 'kg' })).rejects.toThrow(
         'Unit with id 999 not found',
       );
     });
@@ -44,7 +44,7 @@ describe('UnitService', () => {
       mockUnitRepository.update.mockRejectedValue(new Error('db down'));
 
       const error = await unitService
-        .updateUnit(1, { name: 'kg' })
+        .update(1, { name: 'kg' })
         .catch((e) => e);
 
       expect(error).toBeInstanceOf(InternalError);
@@ -57,7 +57,7 @@ describe('UnitService', () => {
       );
 
       const error = await unitService
-        .updateUnit(1, { name: 'kg' })
+        .update(1, { name: 'kg' })
         .catch((e) => e);
 
       expect(error).toBeInstanceOf(NotFoundError);

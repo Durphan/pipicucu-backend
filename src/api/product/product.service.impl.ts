@@ -13,7 +13,7 @@ export class ProductService implements IProductService {
     private readonly _productMapper: ProductMapper,
   ) {}
 
-  async getProductById(id: number): Promise<ProductResponseDTO> {
+  async findById(id: number): Promise<ProductResponseDTO> {
     const product = await this._productRepository.findById(id);
     if (!product) {
       throw new NotFoundError(`findById :: Product id ${id} not found`);
@@ -21,7 +21,7 @@ export class ProductService implements IProductService {
     return product;
   }
 
-  async getByName(
+  async searchByName(
     name: string,
     page: number,
     limit: number,
@@ -29,7 +29,7 @@ export class ProductService implements IProductService {
     return this._productRepository.searchByName(name, page, limit);
   }
 
-  async createProduct(product: ProductRequestDTO): Promise<ProductResponseDTO> {
+  async create(product: ProductRequestDTO): Promise<ProductResponseDTO> {
     try {
       const productEntity =
         await this._productMapper.requestDTOToEntity(product);
@@ -39,7 +39,7 @@ export class ProductService implements IProductService {
     }
   }
 
-  async updateProduct(
+  async update(
     id: number,
     product: ProductRequestDTO,
   ): Promise<ProductResponseDTO> {
@@ -54,7 +54,7 @@ export class ProductService implements IProductService {
     return updatedProduct;
   }
 
-  async deleteProduct(id: number): Promise<ProductResponseDTO> {
+  async delete(id: number): Promise<ProductResponseDTO> {
     const deletedProduct = await this._productRepository.delete(id);
     if (!deletedProduct) {
       throw new NotFoundError(`delete :: Product id ${id} not found`);
@@ -62,7 +62,7 @@ export class ProductService implements IProductService {
     return deletedProduct;
   }
 
-  async getProductsByCategoryId(
+  async getByCategoryId(
     categoryId: number,
     page: number,
     limit: number,

@@ -17,7 +17,7 @@ export class PurchaseController {
       if (errors.length > 0) {
         return res.status(400).json({ message: 'Validation failed', errors });
       }
-      const purchase = await this._purchaseService.createPurchase(purchaseDto);
+      const purchase = await this._purchaseService.create(purchaseDto);
       res.status(201).json(purchase);
     } catch (error: any) {
       next(error);
@@ -30,7 +30,7 @@ export class PurchaseController {
       const size = req.query.size ? parseInt(req.query.size as string, 10) : 10;
       const sort = (req.query.sort as string) || 'date_desc';
 
-      const purchases = await this._purchaseService.getAllPurchases(
+      const purchases = await this._purchaseService.findAllPaginated(
         page,
         size,
         sort,
@@ -44,7 +44,7 @@ export class PurchaseController {
   async getPurchaseById(req: Request, res: Response, next: NextFunction) {
     try {
       const id = Number(req.params.id);
-      const purchase = await this._purchaseService.getPurchaseById(id);
+      const purchase = await this._purchaseService.findById(id);
       if (!purchase) {
         return res.status(404).json({ message: 'Purchase not found' });
       }
@@ -62,7 +62,7 @@ export class PurchaseController {
       if (errors.length > 0) {
         return res.status(400).json({ message: 'Validation failed', errors });
       }
-      const updatedPurchase = await this._purchaseService.updatePurchase(
+      const updatedPurchase = await this._purchaseService.update(
         id,
         purchaseDto,
       );
@@ -78,7 +78,7 @@ export class PurchaseController {
   async deletePurchase(req: Request, res: Response, next: NextFunction) {
     try {
       const id = Number(req.params.id);
-      const deletedPurchase = await this._purchaseService.deletePurchase(id);
+      const deletedPurchase = await this._purchaseService.delete(id);
       if (!deletedPurchase) {
         return res.status(404).json({ message: 'Purchase not found' });
       }

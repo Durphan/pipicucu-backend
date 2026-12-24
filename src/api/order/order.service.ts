@@ -6,7 +6,7 @@ import { KitchenOrderResponseDTO } from '../models/DTO/response/kitchenOrderResp
 
 export interface IOrderService {
   create(order: OrderRequestDTO): Promise<OrderResponseDTO>;
-  getById(id: number): Promise<OrderResponseDTO>;
+  findById(id: number): Promise<OrderResponseDTO>;
   update(id: number, order: OrderRequestDTO): Promise<OrderResponseDTO>;
   delete(id: number): Promise<OrderResponseDTO>;
   getOrdersByClientName(clientName: string, page?: number, limit?: number): Promise<OrderSearchResponseDTO>;

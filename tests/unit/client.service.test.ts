@@ -37,24 +37,24 @@ describe('ClientService', () => {
     );
   });
 
-  describe('getClientById', () => {
+  describe('findById', () => {
     it('should throw NotFoundError when the client does not exist', async () => {
       mockClientRepository.findById.mockResolvedValue(undefined);
 
-      await expect(clientService.getClientById(999)).rejects.toThrow(
+      await expect(clientService.findById(999)).rejects.toThrow(
         'Client with id 999 not found',
       );
     });
   });
 
-  describe('createClient', () => {
+  describe('create', () => {
     it('should create a client successfully', async () => {
       mockClientMapper.createClientFromRequestDTO.mockReturnValue(
         mockClientEntity,
       );
       mockClientRepository.create.mockResolvedValue(mockClientResponseDTO);
 
-      const result = await clientService.createClient(mockClientRequestDTO);
+      const result = await clientService.create(mockClientRequestDTO);
 
       expect(mockClientMapper.createClientFromRequestDTO).toHaveBeenCalledWith(
         mockClientRequestDTO,
@@ -74,7 +74,7 @@ describe('ClientService', () => {
       mockClientRepository.create.mockRejectedValue(error);
 
       await expect(
-        clientService.createClient(mockClientRequestDTO),
+        clientService.create(mockClientRequestDTO),
       ).rejects.toThrow(error);
     });
   });

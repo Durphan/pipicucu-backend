@@ -43,7 +43,7 @@ export class StockMovementHandler implements IStockMovementHandler {
     );
 
     const stockMovement =
-      await this._stockMovementService.createStockMovement(
+      await this._stockMovementService.create(
         stockMovementRequest,
       );
     if (!stockMovement) {

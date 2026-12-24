@@ -36,13 +36,13 @@ describe('ProductService', () => {
     );
   });
 
-  describe('createProduct', () => {
+  describe('create', () => {
     it('should create a product successfully', async () => {
       const mockEntity = { id: 1, ...mockProductRequestDTO };
       mockProductMapper.requestDTOToEntity.mockResolvedValue(mockEntity);
       mockProductRepository.create.mockResolvedValue(mockProductResponseDTO);
 
-      const result = await productService.createProduct(mockProductRequestDTO);
+      const result = await productService.create(mockProductRequestDTO);
 
       expect(mockProductMapper.requestDTOToEntity).toHaveBeenCalledWith(
         mockProductRequestDTO,
@@ -57,16 +57,16 @@ describe('ProductService', () => {
       mockProductRepository.create.mockRejectedValue(error);
 
       await expect(
-        productService.createProduct(mockProductRequestDTO),
+        productService.create(mockProductRequestDTO),
       ).rejects.toThrow('Failed to create product');
     });
   });
 
-  describe('getProductById', () => {
+  describe('findById', () => {
     it('should throw NotFoundError keeping the repository message', async () => {
       mockProductRepository.findById.mockResolvedValue(undefined);
 
-      await expect(productService.getProductById(999)).rejects.toThrow(
+      await expect(productService.findById(999)).rejects.toThrow(
         'findById :: Product id 999 not found',
       );
     });

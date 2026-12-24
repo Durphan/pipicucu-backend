@@ -4,18 +4,18 @@ import { ProductResponseDTO } from '../models/DTO/response/productResponseDTO';
 import { ProductSearchResponseDTO } from '../models/DTO/response/productSearchResponseDTO';
 
 export interface IProductService {
-  getByName(
+  searchByName(
     name: string,
     page: number,
     limit: number,
   ): Promise<ProductSearchResponseDTO>;
-  getProductById(
+  findById(
     id: number,
   ): Promise<ProductResponseDTO>;
-  createProduct(product: ProductRequestDTO): Promise<ProductResponseDTO>;
-  updateProduct(id: number, product: ProductRequestDTO): Promise<ProductResponseDTO>;
-  deleteProduct(id: number): Promise<ProductResponseDTO>;
-  getProductsByCategoryId(
+  create(product: ProductRequestDTO): Promise<ProductResponseDTO>;
+  update(id: number, product: ProductRequestDTO): Promise<ProductResponseDTO>;
+  delete(id: number): Promise<ProductResponseDTO>;
+  getByCategoryId(
     categoryId: number,
     page: number,
     limit: number,

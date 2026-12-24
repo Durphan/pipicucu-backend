@@ -12,7 +12,7 @@ export class StockMovementController {
         throw new ValidationError('Invalid stock movement ID');
       }
       const stockMovement =
-        await this.stockMovementService.getStockMovementById(id);
+        await this.stockMovementService.findById(id);
       if (stockMovement) {
         res.status(200).json(stockMovement);
       } else {
@@ -32,7 +32,7 @@ export class StockMovementController {
         return;
       }
       const stockMovements =
-        await this.stockMovementService.getStockMovementsPaginated(page, limit);
+        await this.stockMovementService.findAllPaginated(page, limit);
       res.status(200).json(stockMovements);
     } catch (error: any) {
       next(error);

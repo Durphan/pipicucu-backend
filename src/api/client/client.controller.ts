@@ -8,7 +8,7 @@ export class ClientController {
   async createClient(req: Request, res: Response, next: NextFunction) {
     try {
       const clientRequestDTO = req.body as ClientRequestDTO;
-      const client = await this._clientService.createClient(clientRequestDTO);
+      const client = await this._clientService.create(clientRequestDTO);
       res.status(201).json(client);
     } catch (error: any) {
       next(error);
@@ -18,7 +18,7 @@ export class ClientController {
   async getClientById(req: Request, res: Response, next: NextFunction) {
     try {
       const id = Number(req.params.id);
-      const client = await this._clientService.getClientById(id);
+      const client = await this._clientService.findById(id);
       if (!client) {
         return res.status(404).json({ message: 'Client not found' });
       }
@@ -32,7 +32,7 @@ export class ClientController {
     try {
       const id = Number(req.params.id);
       const clientRequestDTO = req.body as ClientRequestDTO;
-      const updatedClient = await this._clientService.updateClient(
+      const updatedClient = await this._clientService.update(
         id,
         clientRequestDTO,
       );
@@ -48,7 +48,7 @@ export class ClientController {
   async deleteClient(req: Request, res: Response, next: NextFunction) {
     try {
       const id = Number(req.params.id);
-      const deletedClient = await this._clientService.deleteClient(id);
+      const deletedClient = await this._clientService.delete(id);
       if (!deletedClient) {
         return res.status(404).json({ message: 'Client not found' });
       }
@@ -64,7 +64,7 @@ export class ClientController {
       const parsedPage = parseInt(page as string, 10);
       const parsedLimit = parseInt(limit as string, 10);
       const parsedSearch = !search ? '' : search as string;
-      const clients = await this._clientService.searchClients(
+      const clients = await this._clientService.searchByName(
         parsedSearch,
         parsedPage,
         parsedLimit,

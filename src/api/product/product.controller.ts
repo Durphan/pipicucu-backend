@@ -10,7 +10,7 @@ export class ProductController {
       const parsedSearch = !search ? '' : (search as string);
       const page = Number(req.query.page) || 1;
       const limit = Number(req.query.limit) || 10;
-      const findAndCount = await this._productService.getByName(
+      const findAndCount = await this._productService.searchByName(
         parsedSearch,
         page,
         limit,
@@ -24,7 +24,7 @@ export class ProductController {
   async getProductById(req: Request, res: Response, next: NextFunction) {
     try {
       const id = Number(req.params.id);
-      const product = await this._productService.getProductById(id);
+      const product = await this._productService.findById(id);
       if (product) {
         res.status(200).json(product);
       } else {
@@ -39,7 +39,7 @@ export class ProductController {
     try {
       const productRequestDTO = req.body as unknown as ProductRequestDTO;
       const product =
-        await this._productService.createProduct(productRequestDTO);
+        await this._productService.create(productRequestDTO);
       res.status(201).json(product);
     } catch (error: any) {
       next(error);
@@ -49,7 +49,7 @@ export class ProductController {
     try {
       const id = Number(req.params.id);
       const productRequestDTO = req.body;
-      const updatedProduct = await this._productService.updateProduct(
+      const updatedProduct = await this._productService.update(
         id,
         productRequestDTO,
       );
@@ -66,7 +66,7 @@ export class ProductController {
   async deleteProduct(req: Request, res: Response, next: NextFunction) {
     try {
       const id = Number(req.params.id);
-      const deletedProduct = await this._productService.deleteProduct(id);
+      const deletedProduct = await this._productService.delete(id);
       if (deletedProduct) {
         res.status(200).json(deletedProduct);
       } else {
@@ -86,7 +86,7 @@ export class ProductController {
       const categoryId = Number(req.params.categoryId);
       const page = Number(req.query.page) || 1;
       const limit = Number(req.query.limit) || 10;
-      const products = await this._productService.getProductsByCategoryId(
+      const products = await this._productService.getByCategoryId(
         categoryId,
         page,
         limit,

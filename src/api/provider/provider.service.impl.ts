@@ -13,7 +13,7 @@ export class ProviderService implements IProviderService {
     private readonly _providerMapper: ProviderMapper,
   ) {}
 
-  async createProvider(
+  async create(
     requestDTO: ProviderRequestDTO,
   ): Promise<ProviderResponseDTO | void> {
     try {
@@ -26,7 +26,7 @@ export class ProviderService implements IProviderService {
     }
   }
 
-  async getProviderById(id: number): Promise<ProviderResponseDTO | void> {
+  async findById(id: number): Promise<ProviderResponseDTO | void> {
     try {
       const provider = await this._repository.findById(id);
       if (!provider) {
@@ -39,7 +39,7 @@ export class ProviderService implements IProviderService {
     }
   }
 
-  async searchProviders(
+  async searchByName(
     search: string,
     page: number,
     limit: number,
@@ -53,7 +53,7 @@ export class ProviderService implements IProviderService {
     }
   }
 
-  async updateProvider(
+  async update(
     id: number,
     requestDTO: ProviderRequestDTO,
   ): Promise<ProviderResponseDTO | void> {
@@ -71,7 +71,7 @@ export class ProviderService implements IProviderService {
     }
   }
 
-  async deleteProvider(id: number): Promise<ProviderResponseDTO | void> {
+  async delete(id: number): Promise<ProviderResponseDTO | void> {
     try {
       const provider = await this._repository.findById(id);
       if (!provider) {

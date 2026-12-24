@@ -14,7 +14,7 @@ export class IngredientService implements IIngredientService {
     private readonly _ingredientMapper: IngredientMapper,
   ) {}
 
-  async createIngredient(
+  async create(
     requestDTO: IngredientRequestDTO,
   ): Promise<IngredientResponseDTO | void> {
     try {
@@ -30,7 +30,7 @@ export class IngredientService implements IIngredientService {
     }
   }
 
-  async getIngredientById(id: number): Promise<IngredientResponseDTO | void> {
+  async findById(id: number): Promise<IngredientResponseDTO | void> {
     try {
       const ingredient = await this._repository.findById(id);
       if (!ingredient) {
@@ -47,7 +47,7 @@ export class IngredientService implements IIngredientService {
     }
   }
 
-  async searchIngredients(
+  async searchByName(
     search: string,
     page: number,
     limit: number,
@@ -66,7 +66,7 @@ export class IngredientService implements IIngredientService {
     }
   }
 
-  async updateIngredient(
+  async update(
     id: number,
     requestDTO: IngredientRequestDTO,
   ): Promise<IngredientResponseDTO | void> {
@@ -88,7 +88,7 @@ export class IngredientService implements IIngredientService {
     }
   }
 
-  async deleteIngredient(id: number): Promise<IngredientResponseDTO | void> {
+  async delete(id: number): Promise<IngredientResponseDTO | void> {
     try {
       const ingredient = await this._repository.findById(id);
       if (!ingredient) {

@@ -17,7 +17,7 @@ export class UnitController {
       if (errors.length > 0) {
         return res.status(400).json({ message: 'Validation failed', errors });
       }
-      const unit = await this._unitService.createUnit(unitDto);
+      const unit = await this._unitService.create(unitDto);
       res.status(201).json(unit);
     } catch (error: any) {
       next(error);
@@ -26,7 +26,7 @@ export class UnitController {
 
   async getAllUnits(req: Request, res: Response, next: NextFunction) {
     try {
-      const units = await this._unitService.getAllUnits();
+      const units = await this._unitService.findAll();
       res.status(200).json(units);
     } catch (error: any) {
       next(error);
@@ -36,7 +36,7 @@ export class UnitController {
   async getUnitById(req: Request, res: Response, next: NextFunction) {
     try {
       const id = Number(req.params.id);
-      const unit = await this._unitService.getUnitById(id);
+      const unit = await this._unitService.findById(id);
       if (!unit) {
         return res.status(404).json({ message: 'Unit not found' });
       }
@@ -54,7 +54,7 @@ export class UnitController {
       if (errors.length > 0) {
         return res.status(400).json({ message: 'Validation failed', errors });
       }
-      const updatedUnit = await this._unitService.updateUnit(id, unitDto);
+      const updatedUnit = await this._unitService.update(id, unitDto);
       if (!updatedUnit) {
         return res.status(404).json({ message: 'Unit not found' });
       }
@@ -67,7 +67,7 @@ export class UnitController {
   async deleteUnit(req: Request, res: Response, next: NextFunction) {
     try {
       const id = Number(req.params.id);
-      const deletedUnit = await this._unitService.deleteUnit(id);
+      const deletedUnit = await this._unitService.delete(id);
       if (!deletedUnit) {
         return res.status(404).json({ message: 'Unit not found' });
       }

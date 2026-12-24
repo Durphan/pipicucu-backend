@@ -12,12 +12,12 @@ export class ClientService implements IClientService {
     private readonly _clientMapper: ClientMapper,
   ) {}
 
-  async createClient(client: ClientRequestDTO): Promise<ClientResponseDTO> {
+  async create(client: ClientRequestDTO): Promise<ClientResponseDTO> {
     const newClient = this._clientMapper.createClientFromRequestDTO(client);
     return await this._clientRepository.create(newClient);
   }
 
-  async getClientById(id: number): Promise<ClientResponseDTO | void> {
+  async findById(id: number): Promise<ClientResponseDTO | void> {
     const client = await this._clientRepository.findById(id);
     if (!client) {
       throw new NotFoundError(`Client with id ${id} not found`);
@@ -25,7 +25,7 @@ export class ClientService implements IClientService {
     return client;
   }
 
-  async updateClient(
+  async update(
     id: number,
     client: ClientRequestDTO,
   ): Promise<ClientResponseDTO | void> {
@@ -37,7 +37,7 @@ export class ClientService implements IClientService {
     return updatedClient;
   }
 
-  async deleteClient(id: number): Promise<ClientResponseDTO | void> {
+  async delete(id: number): Promise<ClientResponseDTO | void> {
     const deletedClient = await this._clientRepository.delete(id);
     if (!deletedClient) {
       throw new NotFoundError(`Client with id ${id} not found`);
@@ -45,7 +45,7 @@ export class ClientService implements IClientService {
     return deletedClient;
   }
 
-  async searchClients(
+  async searchByName(
     search: string,
     page: number,
     limit: number,

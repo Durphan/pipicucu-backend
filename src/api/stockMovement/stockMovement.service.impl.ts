@@ -51,7 +51,7 @@ export class StockMovementService implements IStockMovementService {
         stockMovementTypeId = 2;
       }
 
-      await this.createStockMovement(
+      await this.create(
         new StockMovementRequestDTO(
           ingredient.id,
           quantity,
@@ -62,11 +62,11 @@ export class StockMovementService implements IStockMovementService {
     }
   }
 
-  async createStockMovement(
+  async create(
     requestDTO: StockMovementRequestDTO,
   ): Promise<StockMovementResponseDTO | void> {
     try {
-      const ingredient = await this._ingredientService.getIngredientById(
+      const ingredient = await this._ingredientService.findById(
         requestDTO.ingredientId,
       );
       if (!ingredient) {
@@ -74,7 +74,7 @@ export class StockMovementService implements IStockMovementService {
           `Ingredient with id ${requestDTO.ingredientId} not found`,
         );
       }
-      const unit = await this._unitService.getUnitById(requestDTO.unitId);
+      const unit = await this._unitService.findById(requestDTO.unitId);
       if (!unit) {
         throw new ValidationError(
           `Unit with id ${requestDTO.unitId} not found`,
@@ -93,7 +93,7 @@ export class StockMovementService implements IStockMovementService {
       const ingredientRequestDTO =
         this._ingredientMapper.toRequestDTO(ingredient);
 
-      await this._ingredientService.updateIngredient(
+      await this._ingredientService.update(
         requestDTO.ingredientId,
         ingredientRequestDTO,
       );
@@ -122,7 +122,7 @@ export class StockMovementService implements IStockMovementService {
     }
   }
 
-  async getStockMovementById(
+  async findById(
     id: number,
   ): Promise<StockMovementResponseDTO | void> {
     try {
@@ -141,7 +141,7 @@ export class StockMovementService implements IStockMovementService {
     }
   }
 
-  async getStockMovementsPaginated(
+  async findAllPaginated(
     page: number,
     limit: number,
   ): Promise<StockMovementPaginationDTO> {

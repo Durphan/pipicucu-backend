@@ -29,7 +29,7 @@ export class PurchaseService implements IPurchaseService {
     return await this._purchaseRepository.findItemsByPurchaseId(purchaseId);
   }
 
-  async createPurchase(
+  async create(
     purchaseDto: CreatePurchaseDto,
   ): Promise<PurchaseResponseDTO> {
     try {
@@ -43,7 +43,7 @@ export class PurchaseService implements IPurchaseService {
     }
   }
 
-  async getAllPurchases(
+  async findAllPaginated(
     page: number = 0,
     size: number = 10,
     sort: string = 'date_desc',
@@ -63,7 +63,7 @@ export class PurchaseService implements IPurchaseService {
     );
   }
 
-  async getPurchaseById(id: number): Promise<PurchaseResponseDTO | void> {
+  async findById(id: number): Promise<PurchaseResponseDTO | void> {
     const purchase = await this._purchaseRepository.findById(id);
     if (!purchase) {
       throw new NotFoundError(`Purchase with id ${id} not found`);
@@ -71,7 +71,7 @@ export class PurchaseService implements IPurchaseService {
     return purchase;
   }
 
-  async updatePurchase(
+  async update(
     id: number,
     purchaseDto: UpdatePurchaseDto,
   ): Promise<PurchaseResponseDTO | void> {
@@ -87,7 +87,7 @@ export class PurchaseService implements IPurchaseService {
     }
   }
 
-  async deletePurchase(id: number): Promise<PurchaseResponseDTO | void> {
+  async delete(id: number): Promise<PurchaseResponseDTO | void> {
     const purchase = await this._purchaseRepository.delete(id);
     if (!purchase) {
       throw new NotFoundError(`Purchase with id ${id} not found`);

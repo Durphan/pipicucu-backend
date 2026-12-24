@@ -4,11 +4,11 @@ import { StockMovementPaginationDTO } from '../models/DTO/response/stockMovement
 import { Line } from '../models/entity';
 
 export interface IStockMovementService {
-  createStockMovement(
+  create(
     requestDTO: StockMovementRequestDTO,
   ): Promise<StockMovementResponseDTO | void>;
-  getStockMovementById(id: number): Promise<StockMovementResponseDTO | void>;
-  getStockMovementsPaginated(
+  findById(id: number): Promise<StockMovementResponseDTO | void>;
+  findAllPaginated(
     page: number,
     limit: number,
   ): Promise<StockMovementPaginationDTO>;

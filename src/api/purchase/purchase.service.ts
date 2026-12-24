@@ -7,17 +7,17 @@ import { PurchasePageResponseDTO } from '../models/DTO/response/purchasePageResp
 import { PurchaseItem } from '../models/entity';
 
 export interface IPurchaseService {
-  createPurchase(purchase: CreatePurchaseDto): Promise<PurchaseResponseDTO>;
-  getAllPurchases(
+  create(purchase: CreatePurchaseDto): Promise<PurchaseResponseDTO>;
+  findAllPaginated(
     page?: number,
     size?: number,
     sort?: string,
   ): Promise<PurchasePageResponseDTO>;
-  getPurchaseById(id: number): Promise<PurchaseResponseDTO | void>;
-  updatePurchase(
+  findById(id: number): Promise<PurchaseResponseDTO | void>;
+  update(
     id: number,
     purchase: UpdatePurchaseDto,
   ): Promise<PurchaseResponseDTO | void>;
   findItemsByPurchaseId(purchaseId: number): Promise<PurchaseItem[]>;
-  deletePurchase(id: number): Promise<PurchaseResponseDTO | void>;
+  delete(id: number): Promise<PurchaseResponseDTO | void>;
 }

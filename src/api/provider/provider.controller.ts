@@ -12,7 +12,7 @@ export class ProviderController {
     try {
       const providerRequestDTO = req.body as unknown as ProviderRequestDTO;
       const provider =
-        await this.providerService.createProvider(providerRequestDTO);
+        await this.providerService.create(providerRequestDTO);
       res.status(201).json(provider);
     } catch (error: any) {
       next(error);
@@ -25,7 +25,7 @@ export class ProviderController {
       if (isNaN(id)) {
         throw new ValidationError('Invalid provider ID');
       }
-      const provider = await this.providerService.getProviderById(id);
+      const provider = await this.providerService.findById(id);
       if (provider) {
         res.status(200).json(provider);
       } else {
@@ -40,7 +40,7 @@ export class ProviderController {
     try {
       const { search = '', page = 1, limit = 10, sort = 'name' } = req.query;
       const parsedSearch = !search ? '' : String(search);
-      const providers = await this.providerService.searchProviders(
+      const providers = await this.providerService.searchByName(
         parsedSearch,
         Number(page),
         Number(limit),
@@ -59,7 +59,7 @@ export class ProviderController {
         throw new ValidationError('Invalid provider ID');
       }
       const providerRequestDTO = req.body as unknown as ProviderRequestDTO;
-      const updatedProvider = await this.providerService.updateProvider(
+      const updatedProvider = await this.providerService.update(
         id,
         providerRequestDTO,
       );
@@ -77,7 +77,7 @@ export class ProviderController {
     try {
       const id = Number(req.params.id);
       const deletedProvider =
-        await this.providerService.deleteProvider(id);
+        await this.providerService.delete(id);
       if (deletedProvider) {
         res.status(200).json(deletedProvider);
       } else {

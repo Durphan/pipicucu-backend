@@ -12,7 +12,7 @@ import logger from '../../config/logger';
 export class UnitService implements IUnitService {
   constructor(private readonly _unitRepository: IUnitRepository) {}
 
-  async createUnit(unitDto: CreateUnitDto): Promise<UnitResponseDTO> {
+  async create(unitDto: CreateUnitDto): Promise<UnitResponseDTO> {
     try {
       const unit = new Unit();
       unit.name = unitDto.name;
@@ -27,11 +27,11 @@ export class UnitService implements IUnitService {
     }
   }
 
-  async getAllUnits(): Promise<UnitResponseDTO[]> {
+  async findAll(): Promise<UnitResponseDTO[]> {
     return await this._unitRepository.findAll();
   }
 
-  async getUnitById(id: number): Promise<UnitResponseDTO | void> {
+  async findById(id: number): Promise<UnitResponseDTO | void> {
     const unit = await this._unitRepository.findById(id);
     if (!unit) {
       throw new NotFoundError(`Unit with id ${id} not found`);
@@ -39,7 +39,7 @@ export class UnitService implements IUnitService {
     return unit;
   }
 
-  async updateUnit(
+  async update(
     id: number,
     unitDto: UpdateUnitDto,
   ): Promise<UnitResponseDTO | void> {
@@ -66,7 +66,7 @@ export class UnitService implements IUnitService {
     }
   }
 
-  async deleteUnit(id: number): Promise<UnitResponseDTO | void> {
+  async delete(id: number): Promise<UnitResponseDTO | void> {
     const deletedUnit = await this._unitRepository.delete(id);
     if (!deletedUnit) {
       throw new NotFoundError(`Unit with id ${id} not found`);

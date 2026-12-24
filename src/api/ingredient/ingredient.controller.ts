@@ -11,7 +11,7 @@ export class IngredientController {
     try {
       const ingredientRequestDTO = req.body as unknown as IngredientRequestDTO;
       const ingredient =
-        await this.ingredientService.createIngredient(ingredientRequestDTO);
+        await this.ingredientService.create(ingredientRequestDTO);
       res.status(201).json(ingredient);
     } catch (error: any) {
       next(error);
@@ -24,7 +24,7 @@ export class IngredientController {
       if (isNaN(id)) {
         throw new ValidationError('Invalid ingredient ID');
       }
-      const ingredient = await this.ingredientService.getIngredientById(id);
+      const ingredient = await this.ingredientService.findById(id);
       if (ingredient) {
         res.status(200).json(ingredient);
       } else {
@@ -39,7 +39,7 @@ export class IngredientController {
     try {
       const { search, page = 1, limit = 10 } = req.query;
       const parsedSearch = !search ? '' : String(search);
-      const ingredients = await this.ingredientService.searchIngredients(
+      const ingredients = await this.ingredientService.searchByName(
         parsedSearch,
         Number(page),
         Number(limit),
@@ -57,7 +57,7 @@ export class IngredientController {
         throw new ValidationError('Invalid ingredient ID');
       }
       const ingredientRequestDTO = req.body as unknown as IngredientRequestDTO;
-      const updatedIngredient = await this.ingredientService.updateIngredient(
+      const updatedIngredient = await this.ingredientService.update(
         id,
         ingredientRequestDTO,
       );
@@ -75,7 +75,7 @@ export class IngredientController {
     try {
       const id = Number(req.params.id);
       const deletedIngredient =
-        await this.ingredientService.deleteIngredient(id);
+        await this.ingredientService.delete(id);
       if (deletedIngredient) {
         res.status(200).json(deletedIngredient);
       } else {

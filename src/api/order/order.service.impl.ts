@@ -43,7 +43,7 @@ export class OrderService implements IOrderService {
     }
   }
 
-  async getById(id: number): Promise<OrderResponseDTO> {
+  async findById(id: number): Promise<OrderResponseDTO> {
     const order = await this._orderRepository.findById(id);
     if (!order) {
       throw new NotFoundError(`Order id ${id} not found`);
@@ -162,7 +162,7 @@ export class OrderService implements IOrderService {
         const lineEntity = await this._getLineEntityById(existingLine.id);
         console.info('[DEBUG] Handle stock movement for removed line');
         console.log(lineEntity);
-        const productFound = await this._productService.getProductById(
+        const productFound = await this._productService.findById(
           lineEntity.productId,
         );
         const productEntity =
@@ -186,7 +186,7 @@ export class OrderService implements IOrderService {
         },
         orderId,
       );
-      const productFound = await this._productService.getProductById(
+      const productFound = await this._productService.findById(
         newLineEntity.productId,
       );
       const productEntity =
@@ -224,7 +224,7 @@ export class OrderService implements IOrderService {
       (lineEntity.unitPrice * newLineData.quantity).toFixed(2),
     );
 
-    const product = await this._productService.getProductById(
+    const product = await this._productService.findById(
       lineEntity.productId,
     );
     if (product) {
@@ -243,7 +243,7 @@ export class OrderService implements IOrderService {
         `[DEBUG] Product changed from ${lineEntity.productId} to ${newLineData.product.id}`,
       );
 
-      const newProduct = await this._productService.getProductById(
+      const newProduct = await this._productService.findById(
         newLineData.product.id,
       );
 
@@ -271,7 +271,7 @@ export class OrderService implements IOrderService {
         }
         lineEntity.cost = Number(totalCost.toFixed(2));
       } else {
-        const productDTO = await this._productService.getProductById(
+        const productDTO = await this._productService.findById(
           lineEntity.productId,
         );
 
@@ -292,7 +292,7 @@ export class OrderService implements IOrderService {
       `[DEBUG] Updated line: quantity=${lineEntity.quantity}, totalPrice=${lineEntity.totalPrice}, cost=${lineEntity.cost}`,
     );
 
-    const productFound = await this._productService.getProductById(
+    const productFound = await this._productService.findById(
       lineEntity.productId,
     );
     const productEntity =
@@ -319,7 +319,7 @@ export class OrderService implements IOrderService {
     line.quantity = Number(newLineData.quantity);
     line.orderId = orderId;
 
-    const product = await this._productService.getProductById(
+    const product = await this._productService.findById(
       newLineData.product.id,
     );
     if (product) {

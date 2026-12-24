@@ -22,7 +22,7 @@ export class OrderController {
       if (Number.isNaN(id)) {
         throw new ValidationError('Invalid order ID');
       }
-      const orders = await this.orderService.getById(id);
+      const orders = await this.orderService.findById(id);
       res.status(200).json(orders);
     } catch (error: any) {
       next(error);

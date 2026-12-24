@@ -32,7 +32,7 @@ export abstract class BasePurchaseStrategy implements IPurchaseStrategy {
     if (!units) {
       throw new Error('Failed to load units');
     }
-    const ingredients = await this._ingredientService.searchIngredients(
+    const ingredients = await this._ingredientService.searchByName(
       '',
       1,
       1000,
