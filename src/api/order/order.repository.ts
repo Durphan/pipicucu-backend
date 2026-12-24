@@ -38,7 +38,7 @@ export interface IOrderRepository {
     limit?: number,
   ): Promise<OrderSearchResponseDTO>;
 
-  getById(id: number): Promise<OrderResponseDTO | void>;
+  findById(id: number): Promise<OrderResponseDTO | void>;
 
   getOwnedById(id: number): Promise<OrderResponseDTO | void>;
 
@@ -143,7 +143,7 @@ export class OrderRepository implements IOrderRepository {
     }
   }
 
-  async getById(id: number): Promise<OrderResponseDTO | void> {
+  async findById(id: number): Promise<OrderResponseDTO | void> {
     try {
       const order = await this._dbOrderRepository
         .createQueryBuilder('order')
@@ -478,7 +478,7 @@ export class OrderRepository implements IOrderRepository {
         line.sessionId = getSessionId();
       }
       await this._dbOrderRepository.save(newOrder);
-      return await this.getById(id);
+      return await this.findById(id);
     } catch (error: any) {
       console.error('Error updating order: ', error);
       throw new InternalError('Failed to update order');

@@ -46,7 +46,7 @@ export class ProviderService implements IProviderService {
     sort: string,
   ): Promise<ProviderSearchResponseDTO | void> {
     try {
-      return await this._repository.searchProvider(search, page, limit, sort);
+      return await this._repository.searchByName(search, page, limit, sort);
     } catch (error: any) {
       logger.error('Error searching providers', { search, page, limit, sort, error: error.message, stack: error.stack });
       throw error;

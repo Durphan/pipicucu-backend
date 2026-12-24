@@ -44,7 +44,7 @@ export class OrderService implements IOrderService {
   }
 
   async getById(id: number): Promise<OrderResponseDTO> {
-    const order = await this._orderRepository.getById(id);
+    const order = await this._orderRepository.findById(id);
     if (!order) {
       throw new NotFoundError(`Order id ${id} not found`);
     }
@@ -430,7 +430,7 @@ export class OrderService implements IOrderService {
     orderId: number,
     stateId: number,
   ): Promise<OrderResponseDTO> {
-    const order = await this._orderRepository.getById(orderId);
+    const order = await this._orderRepository.findById(orderId);
     if (!order) {
       throw new NotFoundError(`Order id ${orderId} not found`);
     }

@@ -7,7 +7,7 @@ const mockProviderRepository = {
   update: jest.fn(),
   hasPurchases: jest.fn(),
   delete: jest.fn(),
-  searchProvider: jest.fn(),
+  searchByName: jest.fn(),
 };
 
 const mockProviderMapper = {
@@ -74,11 +74,11 @@ describe('ProviderService', () => {
   describe('searchProviders', () => {
     it('should search providers', async () => {
       const searchResult = { data: [mockProviderResponseDTO], total: 1, page: 1, limit: 10, search: '' };
-      mockProviderRepository.searchProvider.mockResolvedValue(searchResult);
+      mockProviderRepository.searchByName.mockResolvedValue(searchResult);
 
       const result = await providerService.searchProviders('', 1, 10, 'name');
 
-      expect(mockProviderRepository.searchProvider).toHaveBeenCalledWith('', 1, 10, 'name');
+      expect(mockProviderRepository.searchByName).toHaveBeenCalledWith('', 1, 10, 'name');
       expect(result).toEqual(searchResult);
     });
   });

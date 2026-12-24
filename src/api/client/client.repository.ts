@@ -11,19 +11,19 @@ import {
 } from '../../config/session';
 import logger from '../../config/logger';
 
-export interface ICLientRepository {
+export interface IClientRepository {
   searchByName(
     search: string,
     page: number,
     limit: number,
   ): Promise<ClientSearchResponseDTO>;
-  getById(id: number): Promise<ClientResponseDTO | void>;
+  findById(id: number): Promise<ClientResponseDTO | void>;
   create(client: Client): Promise<ClientResponseDTO>;
   update(id: number, client: Client): Promise<ClientResponseDTO | void>;
   delete(id: number): Promise<ClientResponseDTO | void>;
 }
 
-export class ClientRepository implements ICLientRepository {
+export class ClientRepository implements IClientRepository {
   constructor(
     private readonly _dbClientRepository: Repository<Client>,
     private readonly _clientMapper: ClientMapper,
@@ -59,7 +59,7 @@ export class ClientRepository implements ICLientRepository {
     }
   }
 
-  async getById(id: number): Promise<ClientResponseDTO | void> {
+  async findById(id: number): Promise<ClientResponseDTO | void> {
     try {
       return await this._dbClientRepository
         .createQueryBuilder('client')

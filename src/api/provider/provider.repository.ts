@@ -13,7 +13,7 @@ import {
 } from '../../config/session';
 
 export interface IProviderRepository {
-  searchProvider(
+  searchByName(
     search: string,
     page: number,
     limit: number,
@@ -35,7 +35,7 @@ export class ProviderRepository implements IProviderRepository {
     private readonly _providerMapper: ProviderMapper,
   ) {}
 
-  async searchProvider(
+  async searchByName(
     search: string,
     page: number,
     limit: number,

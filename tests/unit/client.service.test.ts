@@ -7,7 +7,7 @@ import {
 
 const mockClientRepository = {
   create: jest.fn(),
-  getById: jest.fn(),
+  findById: jest.fn(),
   update: jest.fn(),
   delete: jest.fn(),
   searchByName: jest.fn(),
@@ -39,7 +39,7 @@ describe('ClientService', () => {
 
   describe('getClientById', () => {
     it('should throw NotFoundError when the client does not exist', async () => {
-      mockClientRepository.getById.mockResolvedValue(undefined);
+      mockClientRepository.findById.mockResolvedValue(undefined);
 
       await expect(clientService.getClientById(999)).rejects.toThrow(
         'Client with id 999 not found',

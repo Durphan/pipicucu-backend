@@ -26,7 +26,7 @@ export class ProductService implements IProductService {
     page: number,
     limit: number,
   ): Promise<ProductSearchResponseDTO> {
-    return this._productRepository.getByName(name, page, limit);
+    return this._productRepository.searchByName(name, page, limit);
   }
 
   async createProduct(product: ProductRequestDTO): Promise<ProductResponseDTO> {

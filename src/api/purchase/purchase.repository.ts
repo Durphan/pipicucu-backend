@@ -15,7 +15,7 @@ import logger from '../../config/logger';
 export interface IPurchaseRepository {
   findAllPaginated(
     page: number,
-    size: number,
+    limit: number,
     sortOrder: 'ASC' | 'DESC',
   ): Promise<PurchasePageResponseDTO>;
   findById(id: number): Promise<PurchaseResponseDTO | void>;
@@ -58,7 +58,7 @@ export class PurchaseRepository implements IPurchaseRepository {
 
   async findAllPaginated(
     page: number = 0,
-    size: number = 10,
+    limit: number = 10,
     sortOrder: 'ASC' | 'DESC' = 'DESC',
   ): Promise<PurchasePageResponseDTO> {
     try {
@@ -72,19 +72,19 @@ export class PurchaseRepository implements IPurchaseRepository {
         .orderBy('purchase.createdAt', sortOrder === 'ASC' ? 'ASC' : 'DESC');
 
       const [purchases, total] = await queryBuilder
-        .skip(page * size)
-        .take(size)
+        .skip(page * limit)
+        .take(limit)
         .getManyAndCount();
 
       return this._purchaseMapper.toPaginationDTO(
         [purchases, total],
         page,
-        size,
+        limit,
       );
     } catch (error: any) {
       logger.error('Error fetching paginated purchases', {
         page,
-        size,
+        limit,
         sortOrder,
         error: error.message,
         stack: error.stack,

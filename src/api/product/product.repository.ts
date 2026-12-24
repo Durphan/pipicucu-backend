@@ -22,7 +22,7 @@ export interface IProductRepository {
     page: number,
     limit: number,
   ): Promise<ProductSearchResponseDTO>;
-  getByName(
+  searchByName(
     name: string,
     page: number,
     limit: number,
@@ -251,7 +251,7 @@ export class ProductRepository implements IProductRepository {
     }
   }
 
-  async getByName(
+  async searchByName(
     name: string,
     page: number,
     limit: number,

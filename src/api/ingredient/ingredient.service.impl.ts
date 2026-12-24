@@ -53,7 +53,7 @@ export class IngredientService implements IIngredientService {
     limit: number,
   ): Promise<IngredientSearchResponseDTO | void> {
     try {
-      return await this._repository.searchIngredient(search, page, limit);
+      return await this._repository.searchByName(search, page, limit);
     } catch (error: any) {
       logger.error('Error searching ingredients', {
         search,

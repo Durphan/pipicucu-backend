@@ -12,7 +12,7 @@ import {
 } from '../../config/session';
 
 export interface IIngredientRepository {
-  searchIngredient(
+  searchByName(
     search: string,
     page: number,
     limit: number,
@@ -33,7 +33,7 @@ export class IngredientRepository implements IIngredientRepository {
     private readonly _ingredientMapper: IngredientMapper,
   ) {}
 
-  async searchIngredient(
+  async searchByName(
     search: string,
     page: number,
     limit: number,

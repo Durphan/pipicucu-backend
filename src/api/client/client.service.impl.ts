@@ -2,13 +2,13 @@ import { ClientRequestDTO } from '../models/DTO/request/clientRequestDTO';
 import { ClientResponseDTO } from '../models/DTO/response/clientResponseDTO';
 import { ClientSearchResponseDTO } from '../models/DTO/response/clientSearchResponseDTO';
 import { ClientMapper } from '../models/mappers/clientMapper';
-import { ICLientRepository } from './client.repository';
+import { IClientRepository } from './client.repository';
 import { IClientService } from './client.service';
 import { NotFoundError } from '../../errors/appError';
 
 export class ClientService implements IClientService {
   constructor(
-    private readonly _clientRepository: ICLientRepository,
+    private readonly _clientRepository: IClientRepository,
     private readonly _clientMapper: ClientMapper,
   ) {}
 
@@ -18,7 +18,7 @@ export class ClientService implements IClientService {
   }
 
   async getClientById(id: number): Promise<ClientResponseDTO | void> {
-    const client = await this._clientRepository.getById(id);
+    const client = await this._clientRepository.findById(id);
     if (!client) {
       throw new NotFoundError(`Client with id ${id} not found`);
     }

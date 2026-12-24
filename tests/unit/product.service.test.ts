@@ -9,7 +9,7 @@ const mockProductRepository = {
   findById: jest.fn(),
   update: jest.fn(),
   delete: jest.fn(),
-  getByName: jest.fn(),
+  searchByName: jest.fn(),
   getByCategoryId: jest.fn(),
 };
 
