@@ -1,4 +1,5 @@
 import { DataSource, In, Repository } from 'typeorm';
+import { IBaseRepository } from '../common/repository';
 import { Purchase, PurchaseItem } from '../models/entity';
 import { PurchaseResponseDTO } from '../models/DTO/response/purchaseResponseDTO';
 import { PurchasePageResponseDTO } from '../models/DTO/response/purchasePageResponseDTO';
@@ -12,17 +13,14 @@ import {
 } from '../../config/session';
 import logger from '../../config/logger';
 
-export interface IPurchaseRepository {
+export interface IPurchaseRepository
+  extends IBaseRepository<Purchase, PurchaseResponseDTO> {
   findAllPaginated(
     page: number,
     limit: number,
     sortOrder: 'ASC' | 'DESC',
   ): Promise<PurchasePageResponseDTO>;
-  findById(id: number): Promise<PurchaseResponseDTO | void>;
   isOwnedByCurrentSession(id: number): Promise<boolean>;
-  create(purchase: Purchase): Promise<PurchaseResponseDTO>;
-  update(id: number, purchase: Purchase): Promise<PurchaseResponseDTO | void>;
-  delete(id: number): Promise<PurchaseResponseDTO | void>;
   findItemsByPurchaseId(purchaseId: number): Promise<PurchaseItem[]>;
 }
 

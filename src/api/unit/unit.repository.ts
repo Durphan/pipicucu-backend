@@ -5,13 +5,11 @@ import { UnitMapper } from '../models/mappers/unitMapper';
 import { InternalError } from '../../errors/appError';
 import logger from '../../config/logger';
 import { sessionOwnedWhere, sessionWhere } from '../../config/session';
+import { IBaseRepository } from '../common/repository';
 
-export interface IUnitRepository {
+export interface IUnitRepository
+  extends IBaseRepository<Unit, UnitResponseDTO> {
   findAll(): Promise<UnitResponseDTO[]>;
-  findById(id: number): Promise<UnitResponseDTO | void>;
-  create(unit: Unit): Promise<UnitResponseDTO>;
-  update(id: number, unit: Unit): Promise<UnitResponseDTO | void>;
-  delete(id: number): Promise<UnitResponseDTO | void>;
 }
 
 export class UnitRepository implements IUnitRepository {

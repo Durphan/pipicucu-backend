@@ -1,4 +1,5 @@
 import { Repository } from 'typeorm';
+import { IBaseRepository } from '../common/repository';
 import { Ingredient, Unit } from '../models/entity';
 import { IngredientSearchResponseDTO } from '../models/DTO/response/ingredientSearchResponseDTO';
 import { IngredientMapper } from '../models/mappers/ingredientMapper';
@@ -11,19 +12,13 @@ import {
   sessionScope,
 } from '../../config/session';
 
-export interface IIngredientRepository {
+export interface IIngredientRepository
+  extends IBaseRepository<Ingredient, IngredientResponseDTO | void> {
   searchByName(
     search: string,
     page: number,
     limit: number,
   ): Promise<IngredientSearchResponseDTO | void>;
-  findById(id: number): Promise<IngredientResponseDTO | void>;
-  create(ingredient: Ingredient): Promise<IngredientResponseDTO | void>;
-  update(
-    id: number,
-    ingredient: Ingredient,
-  ): Promise<IngredientResponseDTO | void>;
-  delete(id: number): Promise<IngredientResponseDTO | void>;
   getAllUnits(): Promise<Unit[] | void>;
 }
 

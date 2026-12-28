@@ -1,4 +1,5 @@
 import { Repository } from 'typeorm';
+import { IBaseRepository } from '../common/repository';
 import { Provider } from '../models/entity/provider';
 import { ProviderSearchResponseDTO } from '../models/DTO/response/providerSearchResponseDTO';
 import { ProviderMapper } from '../models/mappers/providerMapper';
@@ -12,21 +13,15 @@ import {
   sessionWhere,
 } from '../../config/session';
 
-export interface IProviderRepository {
+export interface IProviderRepository
+  extends IBaseRepository<Provider, ProviderResponseDTO | void> {
   searchByName(
     search: string,
     page: number,
     limit: number,
     sort: string,
   ): Promise<ProviderSearchResponseDTO | void>;
-  findById(id: number): Promise<ProviderResponseDTO | void>;
-  create(provider: Provider): Promise<ProviderResponseDTO | void>;
-  update(
-    id: number,
-    provider: Provider,
-  ): Promise<ProviderResponseDTO | void>;
   hasPurchases(id: number): Promise<boolean>;
-  delete(id: number): Promise<ProviderResponseDTO | void>;
 }
 
 export class ProviderRepository implements IProviderRepository {

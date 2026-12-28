@@ -1,4 +1,5 @@
 import { Repository } from 'typeorm';
+import { IBaseRepository } from '../common/repository';
 import { Category } from '../models/entity';
 import { InternalError } from '../../errors/appError';
 import {
@@ -7,12 +8,10 @@ import {
   sessionWhere,
 } from '../../config/session';
 
-export interface ICategoryRepository {
-  findById(id: number): Promise<Category | void>;
+export interface ICategoryRepository
+  extends IBaseRepository<Category, Category> {
   findAll(): Promise<Category[]>;
-  create(category: Category): Promise<Category>;
   update(id: number, category: Partial<Category>): Promise<Category | void>;
-  delete(id: number): Promise<Category | void>;
 }
 
 export class CategoryRepository implements ICategoryRepository {

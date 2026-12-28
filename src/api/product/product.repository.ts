@@ -1,4 +1,5 @@
 import { Repository } from 'typeorm';
+import { IBaseRepository } from '../common/repository';
 import { Product } from '../models/entity';
 import { ProductMapper } from '../models/mappers/productMapper';
 import { ProductSearchResponseDTO } from '../models/DTO/response/productSearchResponseDTO';
@@ -12,11 +13,8 @@ import {
 } from '../../config/session';
 import { CustomProductResponsePaginatedDTO } from '../models/DTO/response/customProductResponsePaginatedDTO';
 
-export interface IProductRepository {
-  findById(id: number): Promise<ProductResponseDTO | void>;
-  create(product: Product): Promise<ProductResponseDTO>;
-  update(id: number, product: Product): Promise<ProductResponseDTO | void>;
-  delete(id: number): Promise<ProductResponseDTO | void>;
+export interface IProductRepository
+  extends IBaseRepository<Product, ProductResponseDTO> {
   getByCategoryId(
     categoryId: number,
     page: number,

@@ -1,4 +1,5 @@
 import { In, Repository } from 'typeorm';
+import { IBaseRepository } from '../common/repository';
 import {
   Line,
   Order,
@@ -23,9 +24,8 @@ import {
   verifyOwnership,
 } from '../../config/session';
 
-export interface IOrderRepository {
-  create(order: Partial<Order>): Promise<OrderResponseDTO>;
-
+export interface IOrderRepository
+  extends IBaseRepository<Partial<Order>, OrderResponseDTO> {
   getOrdersByClientName(
     clientName: string,
     page?: number,
@@ -38,16 +38,7 @@ export interface IOrderRepository {
     limit?: number,
   ): Promise<OrderSearchResponseDTO>;
 
-  findById(id: number): Promise<OrderResponseDTO | void>;
-
   getOwnedById(id: number): Promise<OrderResponseDTO | void>;
-
-  update(
-    id: number,
-    newOrder: Partial<Order>,
-  ): Promise<OrderResponseDTO | void>;
-
-  delete(id: number): Promise<OrderResponseDTO | void>;
 
   changeStateOrder(
     orderId: number,
