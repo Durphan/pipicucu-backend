@@ -12,7 +12,7 @@ export interface IProductService
   > {
   delete(id: number): Promise<ProductResponseDTO>;
   searchByName(
-    name: string,
+    search: string,
     page: number,
     limit: number,
   ): Promise<ProductSearchResponseDTO>;

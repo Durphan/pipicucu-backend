@@ -22,11 +22,11 @@ export class ProductService implements IProductService {
   }
 
   async searchByName(
-    name: string,
+    search: string,
     page: number,
     limit: number,
   ): Promise<ProductSearchResponseDTO> {
-    return this._productRepository.searchByName(name, page, limit);
+    return this._productRepository.searchByName(search, page, limit);
   }
 
   async create(product: ProductRequestDTO): Promise<ProductResponseDTO> {

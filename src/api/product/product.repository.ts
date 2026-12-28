@@ -1,5 +1,5 @@
 import { Repository } from 'typeorm';
-import { IBaseRepository } from '../common/repository';
+import { IBaseRepository, ISearchByNameRepository } from '../common/repository';
 import { Product } from '../models/entity';
 import { ProductMapper } from '../models/mappers/productMapper';
 import { ProductSearchResponseDTO } from '../models/DTO/response/productSearchResponseDTO';
@@ -14,14 +14,10 @@ import {
 import { CustomProductResponsePaginatedDTO } from '../models/DTO/response/customProductResponsePaginatedDTO';
 
 export interface IProductRepository
-  extends IBaseRepository<Product, ProductResponseDTO> {
+  extends IBaseRepository<Product, ProductResponseDTO>,
+    ISearchByNameRepository<ProductSearchResponseDTO> {
   getByCategoryId(
     categoryId: number,
-    page: number,
-    limit: number,
-  ): Promise<ProductSearchResponseDTO>;
-  searchByName(
-    name: string,
     page: number,
     limit: number,
   ): Promise<ProductSearchResponseDTO>;
@@ -250,7 +246,7 @@ export class ProductRepository implements IProductRepository {
   }
 
   async searchByName(
-    name: string,
+    search: string,
     page: number,
     limit: number,
   ): Promise<ProductSearchResponseDTO> {
@@ -260,13 +256,13 @@ export class ProductRepository implements IProductRepository {
         this.getProductsQuery(`p.name ILIKE $1`);
       const [dataResult, countResult] = await Promise.all([
         this._dbProductRepository.query(dataQuery, [
-          `%${name}%`,
+          `%${search}%`,
           limit,
           offset,
           getSessionId(),
         ]),
         this._dbProductRepository.query(countQuery, [
-          `%${name}%`,
+          `%${search}%`,
           getSessionId(),
         ]),
       ]);
@@ -287,12 +283,12 @@ export class ProductRepository implements IProductRepository {
       const findAndCount: [any[], number] = [products, total];
       return this._productMapper.searchToResponseDTO(
         findAndCount,
-        name,
+        search,
         page,
         limit,
       );
     } catch (error: any) {
-      console.error(`Error finding products by name ${name}:`, error);
+      console.error(`Error finding products by name ${search}:`, error);
       throw new InternalError('Failed to find products by name');
     }
   }

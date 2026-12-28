@@ -1,5 +1,5 @@
 import { Repository } from 'typeorm';
-import { IBaseRepository } from '../common/repository';
+import { IBaseRepository, ISearchByNameRepository } from '../common/repository';
 import { Client } from '../models/entity';
 import { ClientResponseDTO } from '../models/DTO/response/clientResponseDTO';
 import { ClientSearchResponseDTO } from '../models/DTO/response/clientSearchResponseDTO';
@@ -13,13 +13,8 @@ import {
 import logger from '../../config/logger';
 
 export interface IClientRepository
-  extends IBaseRepository<Client, ClientResponseDTO> {
-  searchByName(
-    search: string,
-    page: number,
-    limit: number,
-  ): Promise<ClientSearchResponseDTO>;
-}
+  extends IBaseRepository<Client, ClientResponseDTO>,
+    ISearchByNameRepository<ClientSearchResponseDTO> {}
 
 export class ClientRepository implements IClientRepository {
   constructor(
