@@ -9,12 +9,13 @@ import {
   getSessionId,
   sessionOwnedWhere,
   sessionScope,
+  sessionWhere,
 } from '../../config/session';
 import logger from '../../config/logger';
 
 export interface IClientRepository
   extends IBaseRepository<Client, ClientResponseDTO>,
-    ISearchByNameRepository<ClientSearchResponseDTO> {}
+    ISearchByNameRepository<ClientSearchResponseDTO, Client> {}
 
 export class ClientRepository implements IClientRepository {
   constructor(
@@ -49,6 +50,22 @@ export class ClientRepository implements IClientRepository {
         stack: error.stack,
       });
       throw new InternalError('Failed to search clients by name');
+    }
+  }
+
+  async findByName(name: string): Promise<Client | void> {
+    try {
+      const client = await this._dbClientRepository.findOne({
+        where: sessionWhere<Client>({ name }),
+      });
+      return client ?? undefined;
+    } catch (error: any) {
+      logger.error('Error finding client by name', {
+        name,
+        error: error.message,
+        stack: error.stack,
+      });
+      throw new InternalError('Failed to find client by name');
     }
   }
 

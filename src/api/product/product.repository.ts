@@ -9,13 +9,14 @@ import {
   getSessionId,
   sessionOwnedScope,
   sessionScope,
+  sessionWhere,
   verifyOwnership,
 } from '../../config/session';
 import { CustomProductResponsePaginatedDTO } from '../models/DTO/response/customProductResponsePaginatedDTO';
 
 export interface IProductRepository
   extends IBaseRepository<Product, ProductResponseDTO>,
-    ISearchByNameRepository<ProductSearchResponseDTO> {
+    ISearchByNameRepository<ProductSearchResponseDTO, Product> {
   getByCategoryId(
     categoryId: number,
     page: number,
@@ -293,6 +294,17 @@ export class ProductRepository implements IProductRepository {
     }
   }
 
+  async findByName(name: string): Promise<Product | void> {
+    try {
+      const product = await this._dbProductRepository.findOne({
+        where: sessionWhere<Product>({ name }),
+      });
+      return product ?? undefined;
+    } catch (error: any) {
+      console.error(`Error finding product by name ${name}:`, error);
+      throw new InternalError('Failed to find product by name');
+    }
+  }
 
   async getAllCustomProducts(
     page: number,

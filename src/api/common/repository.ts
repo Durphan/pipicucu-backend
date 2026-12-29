@@ -5,6 +5,7 @@ export interface IBaseRepository<TEntity, TResponse> {
   delete(id: number): Promise<TResponse | void>;
 }
 
-export interface ISearchByNameRepository<TResult> {
+export interface ISearchByNameRepository<TResult, TEntity> {
   searchByName(search: string, page: number, limit: number): Promise<TResult>;
+  findByName(name: string): Promise<TEntity | void>;
 }

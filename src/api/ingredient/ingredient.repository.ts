@@ -10,11 +10,12 @@ import {
   sessionOwnedScope,
   sessionOwnedWhere,
   sessionScope,
+  sessionWhere,
 } from '../../config/session';
 
 export interface IIngredientRepository
   extends IBaseRepository<Ingredient, IngredientResponseDTO | void>,
-    ISearchByNameRepository<IngredientSearchResponseDTO | void> {
+    ISearchByNameRepository<IngredientSearchResponseDTO | void, Ingredient> {
   getAllUnits(): Promise<Unit[] | void>;
 }
 
@@ -47,6 +48,18 @@ export class IngredientRepository implements IIngredientRepository {
     } catch (error: any) {
       console.error('Error fetching all ingredients:', error);
       throw new InternalError('Internal Server Error');
+    }
+  }
+
+  async findByName(name: string): Promise<Ingredient | void> {
+    try {
+      const ingredient = await this._dbIngredientRepository.findOne({
+        where: sessionWhere<Ingredient>({ name }),
+      });
+      return ingredient ?? undefined;
+    } catch (error: any) {
+      console.error(`Error finding ingredient by name ${name}:`, error);
+      throw new InternalError('Could not find ingredient by name');
     }
   }
 
