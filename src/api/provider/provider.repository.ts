@@ -22,6 +22,7 @@ export interface IProviderRepository
     sort: string,
   ): Promise<ProviderSearchResponseDTO | void>;
   hasPurchases(id: number): Promise<boolean>;
+  findByName(name: string): Promise<Provider | void>;
 }
 
 export class ProviderRepository implements IProviderRepository {
@@ -71,6 +72,18 @@ export class ProviderRepository implements IProviderRepository {
     } catch (error: any) {
       console.error(`Error fetching provider with id ${id}:`, error);
       throw new InternalError(`Could not fetch provider`);
+    }
+  }
+
+  async findByName(name: string): Promise<Provider | void> {
+    try {
+      const provider = await this._dbProviderRepository.findOne({
+        where: sessionWhere<Provider>({ name }),
+      });
+      return provider ?? undefined;
+    } catch (error: any) {
+      console.error(`Error finding provider with name ${name}:`, error);
+      throw new InternalError(`Could not find provider by name`);
     }
   }
 

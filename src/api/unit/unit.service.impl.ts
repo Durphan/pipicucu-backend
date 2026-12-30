@@ -7,6 +7,7 @@ import { Unit } from '../models/entity';
 import { IUnitRepository } from './unit.repository';
 import { IUnitService } from './unit.service';
 import { NotFoundError, rethrow } from '../../errors/appError';
+import { VerifyDuplicate } from '../utils/verifyDuplicate';
 import logger from '../../config/logger';
 
 export class UnitService implements IUnitService {
@@ -14,6 +15,7 @@ export class UnitService implements IUnitService {
 
   async create(unitDto: CreateUnitDto): Promise<UnitResponseDTO> {
     try {
+      await VerifyDuplicate(unitDto.name, this._unitRepository);
       const unit = new Unit();
       unit.name = unitDto.name;
       unit.factor = unitDto.factor;
@@ -44,6 +46,9 @@ export class UnitService implements IUnitService {
     unitDto: UpdateUnitDto,
   ): Promise<UnitResponseDTO | void> {
     try {
+      if (unitDto.name !== undefined) {
+        await VerifyDuplicate(unitDto.name, this._unitRepository, id);
+      }
       const unit = new Unit();
       if (unitDto.name !== undefined) {
         unit.name = unitDto.name;

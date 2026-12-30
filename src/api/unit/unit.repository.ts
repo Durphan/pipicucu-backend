@@ -10,6 +10,7 @@ import { IBaseRepository } from '../common/repository';
 export interface IUnitRepository
   extends IBaseRepository<Unit, UnitResponseDTO> {
   findAll(): Promise<UnitResponseDTO[]>;
+  findByName(name: string): Promise<Unit | void>;
 }
 
 export class UnitRepository implements IUnitRepository {
@@ -40,6 +41,22 @@ export class UnitRepository implements IUnitRepository {
     } catch (error: any) {
       logger.error('Error fetching unit by ID', { id, error: error.message, stack: error.stack });
       throw new InternalError('Failed to fetch unit');
+    }
+  }
+
+  async findByName(name: string): Promise<Unit | void> {
+    try {
+      const unit = await this._dbUnitRepository.findOne({
+        where: sessionWhere<Unit>({ name }),
+      });
+      return unit ?? undefined;
+    } catch (error: any) {
+      logger.error('Error finding unit by name', {
+        name,
+        error: error.message,
+        stack: error.stack,
+      });
+      throw new InternalError('Failed to find unit by name');
     }
   }
 

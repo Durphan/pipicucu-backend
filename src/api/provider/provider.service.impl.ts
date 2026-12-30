@@ -5,6 +5,7 @@ import { ProviderMapper } from '../models/mappers/providerMapper';
 import { IProviderRepository } from './provider.repository';
 import { IProviderService } from './provider.service';
 import { NotFoundError, ValidationError } from '../../errors/appError';
+import { VerifyDuplicate } from '../utils/verifyDuplicate';
 import logger from '../../config/logger';
 
 export class ProviderService implements IProviderService {
@@ -17,6 +18,7 @@ export class ProviderService implements IProviderService {
     requestDTO: ProviderRequestDTO,
   ): Promise<ProviderResponseDTO | void> {
     try {
+      await VerifyDuplicate(requestDTO.name, this._repository);
       const provider = this._providerMapper.requestDTOToEntity(requestDTO);
       const createdProvider = await this._repository.create(provider);
       return createdProvider;
@@ -58,6 +60,7 @@ export class ProviderService implements IProviderService {
     requestDTO: ProviderRequestDTO,
   ): Promise<ProviderResponseDTO | void> {
     try {
+      await VerifyDuplicate(requestDTO.name, this._repository, id);
       const updatedProvider =
         this._providerMapper.requestDTOToEntity(requestDTO);
       const provider = await this._repository.update(id, updatedProvider);

@@ -1,4 +1,5 @@
 import { ClientService } from '../../src/api/client/client.service.impl';
+import { ValidationError } from '../../src/errors/appError';
 import {
   mockClientRequestDTO,
   mockClientEntity,
@@ -11,6 +12,7 @@ const mockClientRepository = {
   update: jest.fn(),
   delete: jest.fn(),
   searchByName: jest.fn(),
+  findByName: jest.fn(),
 };
 
 const mockClientMapper = {
@@ -31,6 +33,7 @@ describe('ClientService', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    mockClientRepository.findByName.mockResolvedValue(undefined);
     clientService = new ClientService(
       mockClientRepository as any,
       mockClientMapper as any,
@@ -76,6 +79,40 @@ describe('ClientService', () => {
       await expect(
         clientService.create(mockClientRequestDTO),
       ).rejects.toThrow(error);
+    });
+
+    it('should reject a duplicate name', async () => {
+      mockClientRepository.findByName.mockResolvedValue({ id: 9 });
+
+      await expect(clientService.create(mockClientRequestDTO)).rejects.toThrow(
+        ValidationError,
+      );
+      expect(mockClientRepository.create).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('update', () => {
+    it('should reject a name already used by another client', async () => {
+      mockClientRepository.findByName.mockResolvedValue({ id: 9 });
+
+      await expect(
+        clientService.update(1, mockClientRequestDTO),
+      ).rejects.toThrow(
+        'Duplicate entry found for name: John Doe',
+      );
+      expect(mockClientRepository.update).not.toHaveBeenCalled();
+    });
+
+    it('should keep the client own name on update', async () => {
+      mockClientRepository.findByName.mockResolvedValue({ id: 1 });
+      mockClientMapper.createClientFromRequestDTO.mockReturnValue(
+        mockClientEntity,
+      );
+      mockClientRepository.update.mockResolvedValue(mockClientResponseDTO);
+
+      const result = await clientService.update(1, mockClientRequestDTO);
+
+      expect(result).toEqual(mockClientResponseDTO);
     });
   });
 });

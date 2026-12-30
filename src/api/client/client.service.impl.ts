@@ -5,6 +5,7 @@ import { ClientMapper } from '../models/mappers/clientMapper';
 import { IClientRepository } from './client.repository';
 import { IClientService } from './client.service';
 import { NotFoundError } from '../../errors/appError';
+import { VerifyDuplicate } from '../utils/verifyDuplicate';
 
 export class ClientService implements IClientService {
   constructor(
@@ -13,6 +14,7 @@ export class ClientService implements IClientService {
   ) {}
 
   async create(client: ClientRequestDTO): Promise<ClientResponseDTO> {
+    await VerifyDuplicate(client.name, this._clientRepository);
     const newClient = this._clientMapper.createClientFromRequestDTO(client);
     return await this._clientRepository.create(newClient);
   }
@@ -29,6 +31,7 @@ export class ClientService implements IClientService {
     id: number,
     client: ClientRequestDTO,
   ): Promise<ClientResponseDTO | void> {
+    await VerifyDuplicate(client.name, this._clientRepository, id);
     const newClient = this._clientMapper.createClientFromRequestDTO(client);
     const updatedClient = await this._clientRepository.update(id, newClient);
     if (!updatedClient) {

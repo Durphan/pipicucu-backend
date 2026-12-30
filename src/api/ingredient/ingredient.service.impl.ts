@@ -5,6 +5,7 @@ import { IngredientMapper } from '../models/mappers/ingredientMapper';
 import { IIngredientRepository } from './ingredient.repository';
 import { IIngredientService } from './ingredient.service';
 import { NotFoundError } from '../../errors/appError';
+import { VerifyDuplicate } from '../utils/verifyDuplicate';
 import logger from '../../config/logger';
 import { Unit } from '../models/entity';
 
@@ -18,6 +19,7 @@ export class IngredientService implements IIngredientService {
     requestDTO: IngredientRequestDTO,
   ): Promise<IngredientResponseDTO | void> {
     try {
+      await VerifyDuplicate(requestDTO.name, this._repository);
       const ingredient = this._ingredientMapper.requestDTOToEntity(requestDTO);
       const createdIngredient = await this._repository.create(ingredient);
       return createdIngredient;
@@ -71,6 +73,7 @@ export class IngredientService implements IIngredientService {
     requestDTO: IngredientRequestDTO,
   ): Promise<IngredientResponseDTO | void> {
     try {
+      await VerifyDuplicate(requestDTO.name, this._repository, id);
       const updatedIngredient =
         this._ingredientMapper.requestDTOToEntity(requestDTO);
       const ingredient = await this._repository.update(id, updatedIngredient);

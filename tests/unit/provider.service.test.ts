@@ -8,6 +8,7 @@ const mockProviderRepository = {
   hasPurchases: jest.fn(),
   delete: jest.fn(),
   searchByName: jest.fn(),
+  findByName: jest.fn(),
 };
 
 const mockProviderMapper = {
@@ -27,6 +28,7 @@ describe('ProviderService', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    mockProviderRepository.findByName.mockResolvedValue(undefined);
     providerService = new ProviderService(mockProviderRepository as any, mockProviderMapper as any);
   });
 
@@ -49,6 +51,15 @@ describe('ProviderService', () => {
       mockProviderRepository.create.mockRejectedValue(error);
 
       await expect(providerService.create(mockProviderRequestDTO)).rejects.toThrow(error);
+    });
+
+    it('should reject a duplicate name', async () => {
+      mockProviderRepository.findByName.mockResolvedValue({ id: 5 });
+
+      await expect(providerService.create(mockProviderRequestDTO)).rejects.toThrow(
+        'Duplicate entry found for name: ABC Supplies',
+      );
+      expect(mockProviderRepository.create).not.toHaveBeenCalled();
     });
   });
 
@@ -93,6 +104,26 @@ describe('ProviderService', () => {
 
       expect(mockProviderMapper.requestDTOToEntity).toHaveBeenCalledWith(mockProviderRequestDTO);
       expect(mockProviderRepository.update).toHaveBeenCalledWith(1, mockEntity);
+      expect(result).toEqual(mockProviderResponseDTO);
+    });
+
+    it('should reject a name already used by another provider', async () => {
+      mockProviderRepository.findByName.mockResolvedValue({ id: 5 });
+
+      await expect(providerService.update(1, mockProviderRequestDTO)).rejects.toThrow(
+        'Duplicate entry found for name: ABC Supplies',
+      );
+      expect(mockProviderRepository.update).not.toHaveBeenCalled();
+    });
+
+    it('should keep the provider own name on update', async () => {
+      const mockEntity = { id: 1, ...mockProviderRequestDTO };
+      mockProviderRepository.findByName.mockResolvedValue({ id: 1 });
+      mockProviderMapper.requestDTOToEntity.mockReturnValue(mockEntity);
+      mockProviderRepository.update.mockResolvedValue(mockProviderResponseDTO);
+
+      const result = await providerService.update(1, mockProviderRequestDTO);
+
       expect(result).toEqual(mockProviderResponseDTO);
     });
   });

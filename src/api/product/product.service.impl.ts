@@ -6,6 +6,7 @@ import { ProductSearchResponseDTO } from '../models/DTO/response/productSearchRe
 import { ProductMapper } from '../models/mappers/productMapper';
 import { IProductService } from './product.service';
 import { NotFoundError, rethrow } from '../../errors/appError';
+import { VerifyDuplicate } from '../utils/verifyDuplicate';
 
 export class ProductService implements IProductService {
   constructor(
@@ -31,6 +32,7 @@ export class ProductService implements IProductService {
 
   async create(product: ProductRequestDTO): Promise<ProductResponseDTO> {
     try {
+      await VerifyDuplicate(product.name, this._productRepository);
       const productEntity =
         await this._productMapper.requestDTOToEntity(product);
       return await this._productRepository.create(productEntity);
@@ -43,6 +45,7 @@ export class ProductService implements IProductService {
     id: number,
     product: ProductRequestDTO,
   ): Promise<ProductResponseDTO> {
+    await VerifyDuplicate(product.name, this._productRepository, id);
     const productEntity = await this._productMapper.requestDTOToEntity(product);
     const updatedProduct = await this._productRepository.update(
       id,

@@ -12,6 +12,7 @@ export interface ICategoryRepository
   extends IBaseRepository<Category, Category> {
   findAll(): Promise<Category[]>;
   update(id: number, category: Partial<Category>): Promise<Category | void>;
+  findByName(name: string): Promise<Category | void>;
 }
 
 export class CategoryRepository implements ICategoryRepository {
@@ -40,6 +41,18 @@ export class CategoryRepository implements ICategoryRepository {
     } catch (error: any) {
       console.error('Error finding all categories:', error);
       throw new InternalError('Failed to find categories');
+    }
+  }
+
+  async findByName(name: string): Promise<Category | void> {
+    try {
+      const category = await this.dbCategoryRepository.findOne({
+        where: sessionWhere<Category>({ name }),
+      });
+      return category ?? undefined;
+    } catch (error: any) {
+      console.error(`Error finding category with name ${name}:`, error);
+      throw new InternalError('Failed to find category by name');
     }
   }
 

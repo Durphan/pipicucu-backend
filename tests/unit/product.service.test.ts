@@ -10,6 +10,7 @@ const mockProductRepository = {
   update: jest.fn(),
   delete: jest.fn(),
   searchByName: jest.fn(),
+  findByName: jest.fn(),
   getByCategoryId: jest.fn(),
 };
 
@@ -30,6 +31,7 @@ describe('ProductService', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    mockProductRepository.findByName.mockResolvedValue(undefined);
     productService = new ProductService(
       mockProductRepository as any,
       mockProductMapper as any,
@@ -59,6 +61,39 @@ describe('ProductService', () => {
       await expect(
         productService.create(mockProductRequestDTO),
       ).rejects.toThrow('Failed to create product');
+    });
+
+    it('should reject a duplicate name', async () => {
+      mockProductRepository.findByName.mockResolvedValue({ id: 4 });
+
+      await expect(
+        productService.create(mockProductRequestDTO),
+      ).rejects.toThrow('Duplicate entry found for name: Pizza Margherita');
+      expect(mockProductRepository.create).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('update', () => {
+    it('should reject a name already used by another product', async () => {
+      mockProductRepository.findByName.mockResolvedValue({ id: 4 });
+
+      await expect(
+        productService.update(1, mockProductRequestDTO),
+      ).rejects.toThrow('Duplicate entry found for name: Pizza Margherita');
+      expect(mockProductRepository.update).not.toHaveBeenCalled();
+    });
+
+    it('should keep the product own name on update', async () => {
+      mockProductRepository.findByName.mockResolvedValue({ id: 1 });
+      mockProductMapper.requestDTOToEntity.mockResolvedValue({
+        id: 1,
+        ...mockProductRequestDTO,
+      });
+      mockProductRepository.update.mockResolvedValue(mockProductResponseDTO);
+
+      const result = await productService.update(1, mockProductRequestDTO);
+
+      expect(result).toEqual(mockProductResponseDTO);
     });
   });
 
